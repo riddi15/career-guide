@@ -215,6 +215,35 @@ div[data-baseweb="input"] > div {
   background-color: #FFFFFF !important;
 }
 
+
+/* Robust sidebar radio layout: hide only the radio-control wrapper, keep the label text visible. */
+section[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {
+  display: none !important;
+}
+section[data-testid="stSidebar"] [role="radiogroup"] label [data-testid="stMarkdownContainer"],
+section[data-testid="stSidebar"] [role="radiogroup"] label p {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: #CBD5E1 !important;
+  -webkit-text-fill-color: #CBD5E1 !important;
+}
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) [data-testid="stMarkdownContainer"],
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+section[data-testid="stSidebar"] [role="radiogroup"] label::before {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+  content: none !important;
+}
+section[data-testid="stSidebar"] [role="radiogroup"] label {
+  display: flex !important;
+  gap: .7rem !important;
+  padding: .55rem .75rem !important;
+}
 /* Sidebar navigation compatibility across Streamlit versions */
 section[data-testid="stSidebar"] div[role="radiogroup"] > label {
   min-height: 40px !important;
