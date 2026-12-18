@@ -182,6 +182,37 @@ div[data-baseweb="textarea"] textarea::placeholder {
   -webkit-text-fill-color: #64748B !important;
   opacity: 1 !important;
 }
+
+/* Strong overrides for Streamlit/BaseWeb controls and browser dark-mode */
+html, body, .stApp, [data-testid="stAppViewContainer"] {
+  color-scheme: light !important;
+  background-color: #F6F7FB !important;
+}
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+div[data-baseweb="input"] input,
+div[data-baseweb="textarea"] textarea,
+input[type="text"], input[type="password"], textarea {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  opacity: 1 !important;
+  color-scheme: light !important;
+}
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"],
+.stTextInput label, .stTextArea label, .stRadio label {
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  opacity: 1 !important;
+}
+[data-testid="stTextInput"] > div > div,
+[data-testid="stTextArea"] > div > div,
+div[data-baseweb="input"] > div {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+}
 \n""" + _nav_css() + "\n</style>"
 
 
