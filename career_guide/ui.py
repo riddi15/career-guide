@@ -1,0 +1,230 @@
+"""Design system for CareerGuide: deep navy sidebar, white surfaces, indigo accent, Lucide-style SVG icons."""
+import html
+from urllib.parse import quote
+import pandas as pd
+import streamlit as st
+
+ICONS = {
+    "dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+    "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    "layers": '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    "compass": '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+    "chart": '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    "route": '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+    "check": '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
+    "flask": '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
+    "clock": '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    "trend": '<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',
+}
+NAV = [("Dashboard", "dashboard"), ("My Profile", "user"), ("My Skills", "layers"),
+       ("Career Recommendations", "compass"), ("Skill Gap Analysis", "chart"),
+       ("Learning Roadmap", "route"), ("Progress Tracker", "check"), ("Career Comparison", "flask")]
+STATUS = {"Completed": ("#E6F6EF", "#0B6B4B"), "Existing": ("#E6F6EF", "#0B6B4B"), "Proficient": ("#E6F6EF", "#0B6B4B"),
+          "In Progress": ("#FDF3DC", "#8A5A00"), "Partial": ("#FDF3DC", "#8A5A00"), "Partially proficient": ("#FDF3DC", "#8A5A00"),
+          "Not Started": ("#EEF1F6", "#475569"), "Missing": ("#FBE9EC", "#9F1F36")}
+BAR = {"Completed": "#0F9D74", "In Progress": "#E0A030", "Not Started": "#CBD5E1"}
+
+
+def _svg(name, size=18, color="currentColor"):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+            f'stroke="{color}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
+
+
+def icon(name, size=18):
+    return f'<span class="ic">{_svg(name, size)}</span>'
+
+
+def _nav_css():
+    rules = []
+    for n, (_, ic) in enumerate(NAV, 1):
+        uri = "data:image/svg+xml," + quote(_svg(ic, 24, "black"))
+        rules.append(f'section[data-testid="stSidebar"] div[role="radiogroup"] > label:nth-of-type({n})::before'
+                     f'{{-webkit-mask:url("{uri}") center/contain no-repeat;mask:url("{uri}") center/contain no-repeat;}}')
+    return "\n".join(rules)
+
+
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+:root{--navy:#0B1530;--navy2:#142046;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--bg:#F6F7FB;--accent:#4F46E5;--accent-soft:#EEF0FF;}
+html,body,[class*="css"],.stApp,button,input,textarea{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif !important;color:var(--ink);}
+.stApp{background:var(--bg);}
+#MainMenu,footer{visibility:hidden;}
+header[data-testid="stHeader"]{background:transparent;}
+.block-container{padding-top:2rem;padding-bottom:3rem;max-width:1160px;}
+.ic{display:inline-flex;vertical-align:middle;}
+
+/* ---------- sidebar ---------- */
+section[data-testid="stSidebar"]{background:var(--navy);border-right:1px solid #1B2A55;}
+section[data-testid="stSidebar"] *{color:#CBD5E1;}
+section[data-testid="stSidebar"] .block-container,section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding-top:1.4rem;}
+.brand{display:flex;align-items:center;gap:.65rem;padding:0 .4rem 1.3rem;}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;}
+.brand .mark svg{stroke:#fff;}
+.brand b{color:#fff !important;font-size:1.05rem;font-weight:650;letter-spacing:-.01em;line-height:1.1;}
+.brand small{display:block;color:#7F8FB5 !important;font-size:.7rem;font-weight:500;margin-top:2px;}
+section[data-testid="stSidebar"] .stRadio > label{display:none;}
+section[data-testid="stSidebar"] div[role="radiogroup"]{gap:.15rem;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label{
+  display:flex;align-items:center;gap:.7rem;width:100%;padding:.55rem .75rem;border-radius:8px;cursor:pointer;
+  border-left:2px solid transparent;transition:background .15s,color .15s;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child{display:none;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label::before{content:"";width:18px;height:18px;flex:none;background:#7F8FB5;transition:background .15s;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label p{font-size:.875rem;font-weight:500;color:#9FB0D3 !important;margin:0;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover{background:rgba(255,255,255,.05);}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover p{color:#fff !important;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked){background:rgba(99,102,241,.18);border-left-color:#818CF8;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked)::before{background:#A5B4FC;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p{color:#fff !important;font-weight:600;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:nth-of-type(4),
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:nth-of-type(7){margin-top:1rem;}
+.who{display:flex;align-items:center;gap:.65rem;padding:.7rem;border:1px solid #223362;border-radius:10px;background:var(--navy2);margin:1.4rem 0 .6rem;}
+.who .av{width:34px;height:34px;border-radius:50%;background:#312E81;color:#fff !important;display:grid;place-items:center;font-weight:600;font-size:.85rem;flex:none;}
+.who b{color:#fff !important;font-size:.85rem;font-weight:600;display:block;}
+.who span{font-size:.74rem;color:#8EA0C8 !important;}
+section[data-testid="stSidebar"] .stButton > button{width:100%;background:transparent;border:1px solid #2A3A6B;color:#CBD5E1;border-radius:8px;font-weight:500;font-size:.85rem;}
+section[data-testid="stSidebar"] .stButton > button:hover{background:rgba(255,255,255,.06);border-color:#475A94;color:#fff;}
+
+/* ---------- page header ---------- */
+.ph{margin-bottom:1.5rem;padding-bottom:1.1rem;border-bottom:1px solid var(--line);}
+.ph h1{font-size:1.5rem;font-weight:650;letter-spacing:-.02em;margin:0;padding:0;line-height:1.25;}
+.ph p{color:var(--muted);font-size:.9rem;margin:.3rem 0 0;max-width:60ch;}
+h2,h3{letter-spacing:-.01em;font-weight:600;}
+.sec{font-size:.95rem;font-weight:600;margin:1.6rem 0 .7rem;}
+
+/* ---------- surfaces ---------- */
+.card,div[data-testid="stVerticalBlockBorderWrapper"]{background:#fff;}
+.card{border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:.8rem;box-shadow:0 1px 2px rgba(15,23,42,.04);}
+div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:10px;border-color:var(--line);}
+.card.hover{transition:border-color .15s,box-shadow .15s;}
+.card.hover:hover{border-color:#C7CCF5;box-shadow:0 4px 14px -6px rgba(15,23,42,.14);}
+.card h4{margin:0 0 .15rem;font-size:.95rem;font-weight:600;}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-bottom:1rem;}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr);}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.kpi .top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.8rem;font-weight:500;}
+.kpi .top .ic{color:var(--accent);}
+.kpi .v{font-size:1.5rem;font-weight:650;letter-spacing:-.02em;margin-top:.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kpi .s{color:var(--muted);font-size:.76rem;margin-top:.1rem;}
+.row{display:flex;align-items:center;gap:1rem;}
+.grow{flex:1;min-width:0;}
+.tile{width:40px;height:40px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;flex:none;}
+.title{font-weight:600;font-size:.95rem;}
+.sub{color:var(--muted);font-size:.84rem;margin-top:.15rem;line-height:1.45;}
+.chip{display:inline-block;padding:.15rem .55rem;border-radius:6px;font-size:.74rem;font-weight:600;margin:.15rem .3rem .15rem 0;}
+.score{text-align:right;min-width:78px;}
+.score b{font-size:1.15rem;font-weight:650;letter-spacing:-.01em;}
+.bar{height:6px;border-radius:99px;background:#EEF1F6;overflow:hidden;margin-top:.35rem;}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;}
+.seg{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#EEF1F6;gap:2px;}
+.seg i{display:block;height:100%;}
+.legend{display:flex;gap:1.3rem;flex-wrap:wrap;margin-top:.8rem;font-size:.82rem;color:var(--muted);}
+.legend b{color:var(--ink);font-weight:600;margin-right:.2rem;}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:.4rem;}
+.big{font-size:2.4rem;font-weight:650;letter-spacing:-.03em;line-height:1;}
+.next{display:flex;gap:.8rem;padding:.7rem 0;border-top:1px solid #EEF1F6;align-items:center;}
+.next:first-of-type{border-top:none;}
+.next .wk{font-size:.76rem;color:var(--muted);min-width:74px;font-weight:500;}
+.empty{text-align:center;padding:2.4rem 1rem;background:#fff;border:1px dashed #CBD5E1;border-radius:10px;margin-bottom:1rem;}
+.empty .ic{color:var(--accent);}
+.empty h4{margin:.6rem 0 .2rem;font-size:1rem;font-weight:600;}
+.empty p{color:var(--muted);font-size:.88rem;margin:0 auto;max-width:44ch;}
+.auth{margin:2.5rem 0 1rem;text-align:center;}
+.auth .mark{width:44px;height:44px;border-radius:11px;background:var(--accent);display:inline-grid;place-items:center;}
+.auth .mark svg{stroke:#fff;}
+.auth h1{font-size:1.5rem;font-weight:650;letter-spacing:-.02em;margin:1rem 0 .3rem;}
+.auth p{color:var(--muted);font-size:.88rem;margin:0;}
+
+/* ---------- controls ---------- */
+div[data-baseweb="input"],div[data-baseweb="select"] > div,div[data-baseweb="textarea"]{border-radius:8px !important;background:#fff;border-color:var(--line) !important;}
+div[data-baseweb="input"]:focus-within,div[data-baseweb="textarea"]:focus-within{border-color:var(--accent) !important;box-shadow:0 0 0 3px rgba(79,70,229,.15);}
+.stButton > button{border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:.875rem;padding:.45rem 1rem;transition:border-color .15s,color .15s,background .15s;}
+.stButton > button:hover{border-color:var(--accent);color:var(--accent);}
+.stButton > button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.stButton > button[kind="primary"]{background:var(--accent);color:#fff;border-color:var(--accent);}
+.stButton > button[kind="primary"]:hover{background:#4338CA;color:#fff;}
+details{background:#fff;border:1px solid var(--line) !important;border-radius:10px !important;}
+div[data-testid="stExpander"]{border-radius:10px;}
+div[data-testid="stAlert"]{border-radius:8px;}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;}}
+""" + _nav_css() + "\n</style>"
+
+
+def inject():
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+def e(x):
+    return html.escape(str(x))
+
+
+def chip(label, status=None):
+    bg, fg = STATUS.get(status or label, ("#EEF0FF", "#4338CA"))
+    return f'<span class="chip" style="background:{bg};color:{fg}">{e(label)}</span>'
+
+
+def card(inner, hover=False):
+    st.markdown(f'<div class="card{" hover" if hover else ""}">{inner}</div>', unsafe_allow_html=True)
+
+
+def brand():
+    return (f'<div class="brand"><div class="mark">{_svg("trend", 18)}</div>'
+            '<div><b>CareerGuide</b><small>Career planning platform</small></div></div>')
+
+
+def user_card(name, line):
+    return f'<div class="who"><div class="av">{e(name[:1].upper())}</div><div><b>{e(name)}</b><span>{e(line)}</span></div></div>'
+
+
+def auth_header(title, text):
+    st.markdown(f'<div class="auth"><div class="mark">{_svg("trend", 22)}</div><h1>{e(title)}</h1><p>{e(text)}</p></div>',
+                unsafe_allow_html=True)
+
+
+def page_header(title, text):
+    st.markdown(f'<div class="ph"><h1>{e(title)}</h1><p>{e(text)}</p></div>', unsafe_allow_html=True)
+
+
+def section(title):
+    st.markdown(f'<div class="sec">{e(title)}</div>', unsafe_allow_html=True)
+
+
+def kpis(items):
+    cells = "".join(f'<div class="kpi"><div class="top">{e(l)}{icon(i, 16)}</div><div class="v" title="{e(v)}">{e(v)}</div>'
+                    f'<div class="s">{e(s)}</div></div>' for l, v, s, i in items)
+    st.markdown(f'<div class="kpis">{cells}</div>', unsafe_allow_html=True)
+
+
+def empty(title, text, name="compass"):
+    st.markdown(f'<div class="empty">{icon(name, 28)}<h4>{e(title)}</h4><p>{e(text)}</p></div>', unsafe_allow_html=True)
+
+
+def segbar(counts):
+    total = sum(counts.values()) or 1
+    segs = "".join(f'<i style="width:{v / total * 100:.2f}%;background:{BAR[k]}"></i>' for k, v in counts.items() if v)
+    leg = "".join(f'<span style="--c:{BAR[k]}"><b>{v}</b>{e(k)}</span>' for k, v in counts.items())
+    return f'<div class="seg">{segs}</div><div class="legend">{leg}</div>'
+
+
+def match_card(role, domain, score, why):
+    pct = max(0, min(100, round(float(score))))
+    card(f'<div class="row"><div class="tile">{e(role[:2].upper())}</div>'
+         f'<div class="grow"><div class="title">{e(role)}</div><div class="sub">{e(why)}</div>'
+         f'<div style="margin-top:.35rem">{chip(domain)}</div></div>'
+         f'<div class="score"><b>{pct}%</b><div class="sub" style="margin:0">match</div>'
+         f'<div class="bar"><i style="width:{pct}%"></i></div></div></div>', hover=True)
+
+
+def explain_panel(d):
+    """Explainable-AI panel: plain-language reasons plus the exact numbers behind the score (from recommender.py)."""
+    st.markdown("\n".join(f"- {b}" for b in d["summary"]))
+    rows = [{"Component": p["label"], "Value (0-1)": round(p["value"], 3), "Weight": f'{p["weight"] * 100:.0f}%',
+             "Points": round(p["points"], 1)} for p in d["components"]]
+    st.dataframe(pd.DataFrame(rows), hide_index=True)
+    st.caption(f'Points add up to {d["base_score"]:.1f}; multiplied by adjustments {d["multiplier"]:.3f} gives the {d["score"]}% match score. '
+               "It is a relative ranking score, not a probability.")
+
+
+def chips(items, status=None, empty_text="None"):
+    return "".join(chip(x, status) for x in items) or f'<span class="sub">{e(empty_text)}</span>'
