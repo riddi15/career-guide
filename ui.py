@@ -148,7 +148,41 @@ details{background:#fff;border:1px solid var(--line) !important;border-radius:10
 div[data-testid="stExpander"]{border-radius:10px;}
 div[data-testid="stAlert"]{border-radius:8px;}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
-""" + _nav_css() + "\n</style>"
+
+/* ---------- cross-browser form control normalization ---------- */
+.stApp { color-scheme: light !important; }
+div[data-baseweb="input"],
+div[data-baseweb="input"] > div,
+div[data-baseweb="textarea"],
+div[data-baseweb="select"] > div {
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+}
+div[data-baseweb="input"] input,
+div[data-baseweb="textarea"] textarea {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  opacity: 1 !important;
+  color-scheme: light !important;
+}
+.stTextInput label,
+.stTextArea label,
+.stSelectbox label,
+.stRadio > label,
+.stTextInput label p,
+.stTextArea label p,
+.stSelectbox label p {
+  color: #0F172A !important;
+  opacity: 1 !important;
+}
+div[data-baseweb="input"] input::placeholder,
+div[data-baseweb="textarea"] textarea::placeholder {
+  color: #64748B !important;
+  -webkit-text-fill-color: #64748B !important;
+  opacity: 1 !important;
+}
+\n""" + _nav_css() + "\n</style>"
 
 
 def inject():
