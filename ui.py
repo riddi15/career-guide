@@ -69,7 +69,8 @@ section[data-testid="stSidebar"] div[role="radiogroup"]{gap:.15rem;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label{
   display:flex;align-items:center;gap:.7rem;width:100%;padding:.55rem .75rem;border-radius:8px;cursor:pointer;
   border-left:2px solid transparent;transition:background .15s,color .15s;}
-section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child{display:none;}
+/* Streamlit radio DOM compatibility: preserve label text. */
+section[data-testid="stSidebar"] div[role="radiogroup"] > label input[type="radio"]{display:none !important;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label::before{content:"";width:18px;height:18px;flex:none;background:#7F8FB5;transition:background .15s;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label p{font-size:.875rem;font-weight:500;color:#9FB0D3 !important;margin:0;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover{background:rgba(255,255,255,.05);}
@@ -212,6 +213,24 @@ input[type="text"], input[type="password"], textarea {
 div[data-baseweb="input"] > div {
   background: #FFFFFF !important;
   background-color: #FFFFFF !important;
+}
+
+/* Sidebar navigation compatibility across Streamlit versions */
+section[data-testid="stSidebar"] div[role="radiogroup"] > label {
+  min-height: 40px !important;
+  align-items: center !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label p,
+section[data-testid="stSidebar"] div[role="radiogroup"] > label span {
+  color: #CBD5E1 !important;
+  -webkit-text-fill-color: #CBD5E1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p,
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) span {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
 }
 \n""" + _nav_css() + "\n</style>"
 
