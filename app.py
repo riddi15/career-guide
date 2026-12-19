@@ -4,7 +4,7 @@ import streamlit as st
 import core
 import assessment
 import ui
-from data import CAREERS
+from data import CAREERS, SKILLS
 
 SYSTEM_NAME = "AI-Based Personalized Career Recommendation and Dynamic Skill Gap Analysis System"
 st.set_page_config(page_title="CareerGuide", layout="wide")
@@ -76,6 +76,25 @@ counts = {k: sum(v == k for v in states.values()) for k in ("Completed", "In Pro
 done_n = counts["Completed"]
 pct = round(100 * done_n / len(need_all)) if need_all else 0
 plan = core.roadmap(career, levels, hours) if career else []
+# A failed self-declared skill becomes a learning gate: show only that skill until it is reassessed successfully.
+recent_assessments = assessment.history(email)
+latest_by_skill = {}
+for item in recent_assessments:
+    if item["status"] == "Submitted" and item.get("total_score") is not None and item["skill_name"] not in latest_by_skill:
+        latest_by_skill[item["skill_name"]] = item
+learning_gate = next((item for item in recent_assessments
+                      if item["status"] == "Submitted" and item.get("total_score") is not None
+                      and item["skill_name"] in (need_all if career else [])
+                      and item["total_score"] < 60
+                      and latest_by_skill.get(item["skill_name"], {}).get("assessment_id") == item["assessment_id"]), None)
+if learning_gate:
+    focus_skill = learning_gate["skill_name"]
+    focus_hours = SKILLS.get(focus_skill, {}).get("hours", 12)
+    plan = [{"skill": focus_skill, "hours": focus_hours, "start": 1,
+             "end": max(1, int(-(-focus_hours // max(1, hours)))),
+             "why": f"Your latest assessment score was {learning_gate['total_score']}%. Strengthen {focus_skill} before moving to dependent or advanced skills.",
+             "unlocks": [], "foundational": not SKILLS.get(focus_skill, {}).get("prereq"),
+             "status": "In Progress"}]
 weeks = plan[-1]["end"] if plan else 0
 
 # ---------------------------------------------------------------- sidebar
@@ -103,6 +122,8 @@ if page == "Dashboard":
     if not career:
         need_target()
     else:
+        if learning_gate:
+            st.warning(f"Learning checkpoint: your {focus_skill} assessment score is {learning_gate['total_score']}%. First strengthen this skill. Advanced roadmap skills remain locked until you pass its reassessment (60% or higher).")
         left, right = st.columns([3, 2])
         with left:
             ui.card(f'<h4>Career readiness</h4><div class="sub" style="margin-bottom:1rem">{ui.e(career)} · {ui.e(CAREERS[career]["domain"])}</div>'
@@ -340,13 +361,32 @@ elif page == "Skill Gap Analysis":
     cta("Open learning roadmap", "Learning Roadmap")
 
 elif page == "Learning Roadmap":
-    prog = core.roadmap_progress(career, levels, hours)
-    ui.card(f'<h4>{ui.e(career)}</h4><div class="sub" style="margin-bottom:.9rem">'
+    if learning_gate:
+        st.warning(f"Your {focus_skill} assessment score was {learning_gate['total_score']}%. You have not demonstrated the required foundation yet, so advanced skills are temporarily locked.")
+        st.subheader(f"Step 1 · Strengthen {focus_skill}")
+        st.write(f"Recommended study time: **{plan[0]['hours']} hours** at your current pace. Focus on the fundamentals, practise small exercises, and build one mini-project.")
+        st.markdown("**Learning resources**")
+        for kind, url in sorted(core.resources(focus_skill).items(), key=lambda x: x[0] != learn):
+            st.markdown(f"- [{kind}]({url})")
+        with st.expander("What to practise before reassessment"):
+            st.write(f"1. Review the core concepts of {focus_skill}.")
+            st.write("2. Solve at least 5 small practical exercises.")
+            st.write("3. Build a small project without copying a complete solution.")
+            st.write("4. Explain your approach and debug at least one issue yourself.")
+        if st.button(f"Retake {focus_skill} assessment", type="primary"):
+            aid = assessment.start(email, focus_skill, "Reassessment", force=True)
+            ss.assessment_queue = [{"skill": focus_skill, "id": aid}]
+            ss.nav = "Skill Assessment"
+            st.rerun()
+        st.caption("Pass threshold: 60%. After passing, your full career roadmap and dependent skills will unlock.")
+    else:
+        prog = core.roadmap_progress(career, levels, hours)
+        ui.card(f'<h4>{ui.e(career)}</h4><div class="sub" style="margin-bottom:.9rem">'
             f'{done_n} of {len(need_all)} skills complete · about {prog["hours_remaining"]:.0f} learning hours left '
             f'({prog["hours_done"]} done) · about {weeks} weeks at {hours} hours per week · '
             f'roadmap version {core.save_version(email, career, plan)}</div>' + ui.segbar(counts))
-    first, second = CAREERS[career]["projects"]
-    if not plan:
+        first, second = CAREERS[career]["projects"]
+        if not plan:
         ui.empty("Roadmap complete", "You have every skill this career requires.", "check")
     for n, step in enumerate(plan):
         s = step["skill"]
