@@ -20,10 +20,10 @@ ICONS = {
 NAV = [("Dashboard", "dashboard"), ("My Profile", "user"), ("My Skills", "layers"),
        ("Career Recommendations", "compass"), ("Skill Gap Analysis", "chart"),
        ("Learning Roadmap", "route"), ("Progress Tracker", "check"), ("Career Comparison", "flask")]
-STATUS = {"Completed": ("#E6F6EF", "#0B6B4B"), "Existing": ("#E6F6EF", "#0B6B4B"), "Proficient": ("#E6F6EF", "#0B6B4B"),
-          "In Progress": ("#FDF3DC", "#8A5A00"), "Partial": ("#FDF3DC", "#8A5A00"), "Partially proficient": ("#FDF3DC", "#8A5A00"),
-          "Not Started": ("#EEF1F6", "#475569"), "Missing": ("#FBE9EC", "#9F1F36")}
-BAR = {"Completed": "#0F9D74", "In Progress": "#E0A030", "Not Started": "#CBD5E1"}
+STATUS = {"Completed": ("#E7F2ED", "#416F5B"), "Existing": ("#E7F2ED", "#416F5B"), "Proficient": ("#E7F2ED", "#416F5B"),
+          "In Progress": ("#F6EAF0", "#965B73"), "Partial": ("#F6EAF0", "#965B73"), "Partially proficient": ("#F6EAF0", "#965B73"),
+          "Not Started": ("#F1E8E4", "#475569"), "Missing": ("#F9E3E8", "#A94C61")}
+BAR = {"Completed": "#9CC4B2", "In Progress": "#C98CA7", "Not Started": "#D5BBB1"}
 
 
 def _svg(name, size=18, color="currentColor"):
@@ -47,7 +47,7 @@ def _nav_css():
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-:root{--navy:#0B1530;--navy2:#142046;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--bg:#F6F7FB;--accent:#4F46E5;--accent-soft:#EEF0FF;}
+:root{--navy:#393D3F;--navy2:#393D3F;--ink:#393D3F;--muted:#666D6D;--line:#D5BBB1;--bg:#F8F3F0;--accent:#E76D83;--accent-soft:#F9E9ED;}
 html,body,[class*="css"],.stApp,button,input,textarea{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif !important;color:var(--ink);}
 .stApp{background:var(--bg);}
 #MainMenu,footer{visibility:hidden;}
@@ -56,14 +56,14 @@ header[data-testid="stHeader"]{background:transparent;}
 .ic{display:inline-flex;vertical-align:middle;}
 
 /* ---------- sidebar ---------- */
-section[data-testid="stSidebar"]{background:var(--navy);border-right:1px solid #1B2A55;}
-section[data-testid="stSidebar"] *{color:#CBD5E1;}
+section[data-testid="stSidebar"]{background:var(--navy);border-right:1px solid #393D3F;}
+section[data-testid="stSidebar"] *{color:#D5BBB1;}
 section[data-testid="stSidebar"] .block-container,section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding-top:1.4rem;}
 .brand{display:flex;align-items:center;gap:.65rem;padding:0 .4rem 1.3rem;}
 .brand .mark{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;}
 .brand .mark svg{stroke:#fff;}
 .brand b{color:#fff !important;font-size:1.05rem;font-weight:650;letter-spacing:-.01em;line-height:1.1;}
-.brand small{display:block;color:#7F8FB5 !important;font-size:.7rem;font-weight:500;margin-top:2px;}
+.brand small{display:block;color:#BDA9A2 !important;font-size:.7rem;font-weight:500;margin-top:2px;}
 section[data-testid="stSidebar"] .stRadio > label{display:none;}
 section[data-testid="stSidebar"] div[role="radiogroup"]{gap:.15rem;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label{
@@ -71,21 +71,21 @@ section[data-testid="stSidebar"] div[role="radiogroup"] > label{
   border-left:2px solid transparent;transition:background .15s,color .15s;}
 /* Streamlit radio DOM compatibility: preserve label text. */
 section[data-testid="stSidebar"] div[role="radiogroup"] > label input[type="radio"]{display:none !important;}
-section[data-testid="stSidebar"] div[role="radiogroup"] > label::before{content:"";width:18px;height:18px;flex:none;background:#7F8FB5;transition:background .15s;}
-section[data-testid="stSidebar"] div[role="radiogroup"] > label p{font-size:.875rem;font-weight:500;color:#9FB0D3 !important;margin:0;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label::before{content:"";width:18px;height:18px;flex:none;background:#BDA9A2;transition:background .15s;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label p{font-size:.875rem;font-weight:500;color:#D5BBB1 !important;margin:0;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover{background:rgba(255,255,255,.05);}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover p{color:#fff !important;}
-section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked){background:rgba(99,102,241,.18);border-left-color:#818CF8;}
-section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked)::before{background:#A5B4FC;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked){background:rgba(99,102,241,.18);border-left-color:#C98CA7;}
+section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked)::before{background:#D5BBB1;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p{color:#fff !important;font-weight:600;}
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:nth-of-type(4),
 section[data-testid="stSidebar"] div[role="radiogroup"] > label:nth-of-type(7){margin-top:1rem;}
-.who{display:flex;align-items:center;gap:.65rem;padding:.7rem;border:1px solid #223362;border-radius:10px;background:var(--navy2);margin:1.4rem 0 .6rem;}
-.who .av{width:34px;height:34px;border-radius:50%;background:#312E81;color:#fff !important;display:grid;place-items:center;font-weight:600;font-size:.85rem;flex:none;}
+.who{display:flex;align-items:center;gap:.65rem;padding:.7rem;border:1px solid #565C5D;border-radius:10px;background:var(--navy2);margin:1.4rem 0 .6rem;}
+.who .av{width:34px;height:34px;border-radius:50%;background:#C98CA7;color:#fff !important;display:grid;place-items:center;font-weight:600;font-size:.85rem;flex:none;}
 .who b{color:#fff !important;font-size:.85rem;font-weight:600;display:block;}
-.who span{font-size:.74rem;color:#8EA0C8 !important;}
-section[data-testid="stSidebar"] .stButton > button{width:100%;background:transparent;border:1px solid #2A3A6B;color:#CBD5E1;border-radius:8px;font-weight:500;font-size:.85rem;}
-section[data-testid="stSidebar"] .stButton > button:hover{background:rgba(255,255,255,.06);border-color:#475A94;color:#fff;}
+.who span{font-size:.74rem;color:#D5BBB1 !important;}
+section[data-testid="stSidebar"] .stButton > button{width:100%;background:transparent;border:1px solid #565C5D;color:#D5BBB1;border-radius:8px;font-weight:500;font-size:.85rem;}
+section[data-testid="stSidebar"] .stButton > button:hover{background:rgba(255,255,255,.06);border-color:#C98CA7;color:#fff;}
 
 /* ---------- page header ---------- */
 .ph{margin-bottom:1.5rem;padding-bottom:1.1rem;border-bottom:1px solid var(--line);}
@@ -99,7 +99,7 @@ h2,h3{letter-spacing:-.01em;font-weight:600;}
 .card{border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:.8rem;box-shadow:0 1px 2px rgba(15,23,42,.04);}
 div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:10px;border-color:var(--line);}
 .card.hover{transition:border-color .15s,box-shadow .15s;}
-.card.hover:hover{border-color:#C7CCF5;box-shadow:0 4px 14px -6px rgba(15,23,42,.14);}
+.card.hover:hover{border-color:#E7B5C1;box-shadow:0 4px 14px -6px rgba(15,23,42,.14);}
 .card h4{margin:0 0 .15rem;font-size:.95rem;font-weight:600;}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-bottom:1rem;}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr);}}
@@ -116,18 +116,18 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:10px;border-color:
 .chip{display:inline-block;padding:.15rem .55rem;border-radius:6px;font-size:.74rem;font-weight:600;margin:.15rem .3rem .15rem 0;}
 .score{text-align:right;min-width:78px;}
 .score b{font-size:1.15rem;font-weight:650;letter-spacing:-.01em;}
-.bar{height:6px;border-radius:99px;background:#EEF1F6;overflow:hidden;margin-top:.35rem;}
+.bar{height:6px;border-radius:99px;background:#F1E8E4;overflow:hidden;margin-top:.35rem;}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;}
-.seg{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#EEF1F6;gap:2px;}
+.seg{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#F1E8E4;gap:2px;}
 .seg i{display:block;height:100%;}
 .legend{display:flex;gap:1.3rem;flex-wrap:wrap;margin-top:.8rem;font-size:.82rem;color:var(--muted);}
 .legend b{color:var(--ink);font-weight:600;margin-right:.2rem;}
 .legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:.4rem;}
 .big{font-size:2.4rem;font-weight:650;letter-spacing:-.03em;line-height:1;}
-.next{display:flex;gap:.8rem;padding:.7rem 0;border-top:1px solid #EEF1F6;align-items:center;}
+.next{display:flex;gap:.8rem;padding:.7rem 0;border-top:1px solid #F1E8E4;align-items:center;}
 .next:first-of-type{border-top:none;}
 .next .wk{font-size:.76rem;color:var(--muted);min-width:74px;font-weight:500;}
-.empty{text-align:center;padding:2.4rem 1rem;background:#fff;border:1px dashed #CBD5E1;border-radius:10px;margin-bottom:1rem;}
+.empty{text-align:center;padding:2.4rem 1rem;background:#fff;border:1px dashed #D5BBB1;border-radius:10px;margin-bottom:1rem;}
 .empty .ic{color:var(--accent);}
 .empty h4{margin:.6rem 0 .2rem;font-size:1rem;font-weight:600;}
 .empty p{color:var(--muted);font-size:.88rem;margin:0 auto;max-width:44ch;}
@@ -144,7 +144,7 @@ div[data-baseweb="input"]:focus-within,div[data-baseweb="textarea"]:focus-within
 .stButton > button:hover{border-color:var(--accent);color:var(--accent);}
 .stButton > button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .stButton > button[kind="primary"]{background:var(--accent);color:#fff;border-color:var(--accent);}
-.stButton > button[kind="primary"]:hover{background:#4338CA;color:#fff;}
+.stButton > button[kind="primary"]:hover{background:#C65C72;color:#fff;}
 details{background:#fff;border:1px solid var(--line) !important;border-radius:10px !important;}
 div[data-testid="stExpander"]{border-radius:10px;}
 div[data-testid="stAlert"]{border-radius:8px;}
@@ -157,13 +157,13 @@ div[data-baseweb="input"] > div,
 div[data-baseweb="textarea"],
 div[data-baseweb="select"] > div {
   background-color: #FFFFFF !important;
-  border-color: #E2E8F0 !important;
+  border-color: #D5BBB1 !important;
 }
 div[data-baseweb="input"] input,
 div[data-baseweb="textarea"] textarea {
   background-color: #FFFFFF !important;
-  color: #0F172A !important;
-  -webkit-text-fill-color: #0F172A !important;
+  color: #393D3F !important;
+  -webkit-text-fill-color: #393D3F !important;
   opacity: 1 !important;
   color-scheme: light !important;
 }
@@ -174,20 +174,20 @@ div[data-baseweb="textarea"] textarea {
 .stTextInput label p,
 .stTextArea label p,
 .stSelectbox label p {
-  color: #0F172A !important;
+  color: #393D3F !important;
   opacity: 1 !important;
 }
 div[data-baseweb="input"] input::placeholder,
 div[data-baseweb="textarea"] textarea::placeholder {
-  color: #64748B !important;
-  -webkit-text-fill-color: #64748B !important;
+  color: #666D6D !important;
+  -webkit-text-fill-color: #666D6D !important;
   opacity: 1 !important;
 }
 
 /* Strong overrides for Streamlit/BaseWeb controls and browser dark-mode */
 html, body, .stApp, [data-testid="stAppViewContainer"] {
   color-scheme: light !important;
-  background-color: #F6F7FB !important;
+  background-color: #F8F3F0 !important;
 }
 [data-testid="stTextInput"] input,
 [data-testid="stTextArea"] textarea,
@@ -196,16 +196,16 @@ div[data-baseweb="textarea"] textarea,
 input[type="text"], input[type="password"], textarea {
   background: #FFFFFF !important;
   background-color: #FFFFFF !important;
-  color: #0F172A !important;
-  -webkit-text-fill-color: #0F172A !important;
+  color: #393D3F !important;
+  -webkit-text-fill-color: #393D3F !important;
   opacity: 1 !important;
   color-scheme: light !important;
 }
 [data-testid="stWidgetLabel"] p,
 [data-testid="stWidgetLabel"],
 .stTextInput label, .stTextArea label, .stRadio label {
-  color: #0F172A !important;
-  -webkit-text-fill-color: #0F172A !important;
+  color: #393D3F !important;
+  -webkit-text-fill-color: #393D3F !important;
   opacity: 1 !important;
 }
 [data-testid="stTextInput"] > div > div,
@@ -225,8 +225,8 @@ section[data-testid="stSidebar"] [role="radiogroup"] label p {
   display: block !important;
   visibility: visible !important;
   opacity: 1 !important;
-  color: #CBD5E1 !important;
-  -webkit-text-fill-color: #CBD5E1 !important;
+  color: #D5BBB1 !important;
+  -webkit-text-fill-color: #D5BBB1 !important;
 }
 section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) [data-testid="stMarkdownContainer"],
 section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {
@@ -251,8 +251,8 @@ section[data-testid="stSidebar"] div[role="radiogroup"] > label {
 }
 section[data-testid="stSidebar"] div[role="radiogroup"] > label p,
 section[data-testid="stSidebar"] div[role="radiogroup"] > label span {
-  color: #CBD5E1 !important;
-  -webkit-text-fill-color: #CBD5E1 !important;
+  color: #D5BBB1 !important;
+  -webkit-text-fill-color: #D5BBB1 !important;
   opacity: 1 !important;
   visibility: visible !important;
 }
@@ -273,7 +273,7 @@ def e(x):
 
 
 def chip(label, status=None):
-    bg, fg = STATUS.get(status or label, ("#EEF0FF", "#4338CA"))
+    bg, fg = STATUS.get(status or label, ("#F9E9ED", "#C65C72"))
     return f'<span class="chip" style="background:{bg};color:{fg}">{e(label)}</span>'
 
 
