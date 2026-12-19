@@ -163,28 +163,32 @@ def questions_for(skill):
             "theory":[{"q":q,"must":m,"bonus":b} for q,m,b in theory]}
 
 def _level_questions(skill, level, attempt_no):
-    """Create attempt-specific question variants with level-calibrated wording and order."""
+    """Create a distinct, level-framed attempt with varied wording and shuffled choices."""
     base = questions_for(skill)
     level = level if level in ("Beginner", "Basic", "Intermediate", "Advanced") else "Beginner"
-    prefixes = {
-        "Beginner": ["Beginner fundamentals: ", "Starter knowledge check: ", "Basic concept: "],
-        "Basic": ["Core knowledge: ", "Basic application: ", "Concept check: "],
-        "Intermediate": ["Applied scenario: ", "Intermediate reasoning: ", "Practical challenge: "],
-        "Advanced": ["Advanced scenario: ", "Design challenge: ", "Expert reasoning: "],
+    contexts = {
+        "Beginner": ["You are learning {skill}. ", "In a beginner {skill} exercise, ", "While practising {skill} basics, "],
+        "Basic": ["While completing a basic {skill} task, ", "For a routine {skill} workflow, ", "In a foundational {skill} exercise, "],
+        "Intermediate": ["In a practical {skill} project, ", "When debugging a {skill} implementation, ", "For an applied {skill} scenario, "],
+        "Advanced": ["While designing a production-grade {skill} solution, ", "For a complex {skill} engineering task, ", "When optimising an advanced {skill} system, "],
     }[level]
     mcq = []
-    for i, q in enumerate(base["mcq"]):
-        item = dict(q)
-        item["q"] = prefixes[(attempt_no + i) % len(prefixes)] + q["q"]
-        mcq.append(item)
-    shift = (attempt_no * 3) % max(1, len(mcq))
-    mcq = mcq[shift:] + mcq[:shift]
+    for i, original in enumerate(base["mcq"]):
+        q = dict(original)
+        q["q"] = contexts[(attempt_no + i) % len(contexts)].format(skill=skill) + q["q"]
+        shift = (attempt_no + i) % len(q["options"])
+        q["options"] = q["options"][shift:] + q["options"][:shift]
+        q["correct"] = (q["correct"] - shift) % len(q["options"])
+        mcq.append(q)
+    question_shift = (attempt_no * 3) % max(1, len(mcq))
+    mcq = mcq[question_shift:] + mcq[:question_shift]
     theory = []
-    for i, q in enumerate(base["theory"]):
-        item = dict(q)
-        item["q"] = prefixes[(attempt_no + i) % len(prefixes)] + q["q"]
-        theory.append(item)
+    for i, original in enumerate(base["theory"]):
+        q = dict(original)
+        q["q"] = contexts[(attempt_no + i) % len(contexts)].format(skill=skill) + q["q"]
+        theory.append(q)
     return {"mcq": mcq, "theory": theory}
+
 
 def start(email, skill, kind="Initial Verification", level="Beginner", force=False):
     sid=_sid(email); now=datetime.now(timezone.utc)
