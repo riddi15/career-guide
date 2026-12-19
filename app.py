@@ -359,7 +359,6 @@ elif page == "Learning Roadmap":
             new = st.selectbox("Status", OPTS, index=OPTS.index(now), key=f"st_{s}")
             if new != now:
                 core.log_progress(email, s, new)
-                core.set_skill(email, s, {"In Progress": "Partial", "Completed": "Known"}.get(new))
                 st.rerun()
     ui.section("Practice projects")
     known = sum(levels.get(s) == "Known" for s in CAREERS[career]["skills"])
@@ -389,7 +388,6 @@ else:  # Progress Tracker
                 new = st.selectbox(s, OPTS, index=2, key=f"done_{s}")
                 if new != "Completed":  # progress can be moved back; the roadmap is recalculated
                     core.log_progress(email, s, new)
-                    core.set_skill(email, s, {"In Progress": "Partial"}.get(new))
                     st.rerun()
     st.caption("Update in-progress and pending skills from the Learning Roadmap.")
     cta("Open learning roadmap", "Learning Roadmap", primary=False)
