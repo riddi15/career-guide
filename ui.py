@@ -150,6 +150,90 @@ div[data-testid="stExpander"]{border-radius:10px;}
 div[data-testid="stAlert"]{border-radius:8px;}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 
+/* ---------- Assessment experience: timer and question cards ---------- */
+.st-key-assessment_timer {
+  background:#FFFCFA !important;
+  border:1px solid #D5BBB1 !important;
+  border-radius:14px !important;
+  padding:16px 20px !important;
+  margin:8px 0 22px !important;
+  box-shadow:0 3px 12px rgba(57,61,63,.06) !important;
+}
+.assessment-clock {
+  color:#393D3F !important;
+  -webkit-text-fill-color:#393D3F !important;
+  font-size:2rem !important;
+  line-height:1.2 !important;
+  font-weight:750 !important;
+  letter-spacing:.04em !important;
+  text-align:right !important;
+  font-variant-numeric:tabular-nums !important;
+}
+.st-key-assessment_timer [data-testid="stProgress"] > div > div > div > div {
+  background:#9CC4B2 !important;
+}
+.st-key-assessment_q_, .st-key-assessment_written_ {
+  background:#FFFCFA !important;
+  border:1px solid #E7D8D1 !important;
+  border-radius:13px !important;
+  padding:16px 18px 10px !important;
+  margin:10px 0 14px !important;
+  box-shadow:0 2px 8px rgba(57,61,63,.045) !important;
+}
+.assessment-q-meta {
+  color:#A65E75 !important;
+  font-size:.7rem !important;
+  font-weight:750 !important;
+  letter-spacing:.09em !important;
+  margin-bottom:9px !important;
+}
+.assessment-q-meta span {
+  float:right;
+  background:#F9E9ED;
+  color:#965B73;
+  padding:3px 8px;
+  border-radius:20px;
+  letter-spacing:.02em;
+}
+.assessment-question {
+  color:#393D3F !important;
+  font-size:1rem !important;
+  line-height:1.55 !important;
+  font-weight:650 !important;
+  margin-bottom:10px !important;
+}
+.st-key-assessment_q_ [role="radiogroup"] > label {
+  background:#F8F3F0 !important;
+  border:1px solid #E8DCD6 !important;
+  border-radius:9px !important;
+  padding:9px 12px !important;
+  margin:5px 0 !important;
+  transition:all .15s ease !important;
+}
+.st-key-assessment_q_ [role="radiogroup"] > label:hover {
+  border-color:#C98CA7 !important;
+  background:#F9E9ED !important;
+}
+.st-key-assessment_q_ [role="radiogroup"] p,
+.st-key-assessment_q_ [role="radiogroup"] span {
+  color:#393D3F !important;
+  -webkit-text-fill-color:#393D3F !important;
+}
+.st-key-assessment_q_ [role="radiogroup"] label:has(input:checked) {
+  background:#F9E9ED !important;
+  border-color:#E76D83 !important;
+}
+.st-key-assessment_written_ textarea {
+  background:#FFFFFF !important;
+  border:1px solid #D5BBB1 !important;
+  border-radius:9px !important;
+  color:#393D3F !important;
+}
+.st-key-assessment_written_ textarea:focus {
+  border-color:#E76D83 !important;
+  box-shadow:0 0 0 2px rgba(231,109,131,.14) !important;
+}
+
 /* ---------- CareerGuide palette override: CSS colours only ---------- */
 :root {
   --navy:#393D3F !important;
