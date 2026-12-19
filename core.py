@@ -112,7 +112,7 @@ def save_profile(email, **changes):
     run(f"INSERT OR REPLACE INTO student_profile(student_id,{','.join(FIELDS)}) VALUES({SID},{','.join('?' * len(FIELDS))})", (email, *[v[f] for f in FIELDS]))
 
 def get_skills(email):
-    return dict(run(f"SELECT standard_name, proficiency FROM student_skill JOIN skill USING(skill_id) WHERE student_id={SID}", (email,)))
+    return dict(run(f"SELECT standard_name, proficiency FROM student_skill JOIN skill USING(skill_id) WHERE student_id={SID} AND verification_status IN ('Verified', 'Highly Proficient')", (email,)))
 
 def set_skill(email, skill, level):
     if level is None:
