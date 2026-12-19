@@ -236,12 +236,18 @@ def submit(assessment_id,email,auto=False):
         c.execute("""UPDATE skill_assessment SET status='Submitted',submitted_at=?,elapsed_seconds=?,
           mcq_score=?,theory_score=?,total_score=?,proficiency=?,verification_status=?,feedback_json=?
           WHERE assessment_id=? AND student_id=?""",(now.isoformat(),elapsed,mcq_score,theory_score,total,proficiency,verification,json.dumps(feedback),assessment_id,sid))
-        if row["assessment_type"]=="Initial Verification":
-            c.execute("""INSERT INTO student_skill(student_id,skill_id,proficiency,verification_status,assessment_score,proficiency_level)
-              SELECT ?,skill_id,'Partial',?,?,? FROM skill WHERE standard_name=?
-              ON CONFLICT(student_id,skill_id) DO UPDATE SET verification_status=excluded.verification_status,
-              assessment_score=excluded.assessment_score,proficiency_level=excluded.proficiency_level""",
-              (sid,verification,total,proficiency,row["skill_name"]))
+        if row["assessment_type"] in ("Initial Verification", "Reassessment"):
+            skill_level = "Known" if total >= 80 else "Partial"
+            if verification == "Not Verified":
+                c.execute("DELETE FROM student_skill WHERE student_id=? AND skill_id=(SELECT skill_id FROM skill WHERE standard_name=?)",
+                          (sid, row["skill_name"]))
+            else:
+                c.execute("""INSERT INTO student_skill(student_id,skill_id,proficiency,verification_status,assessment_score,proficiency_level)
+                  SELECT ?,skill_id,?,?,?,? FROM skill WHERE standard_name=?
+                  ON CONFLICT(student_id,skill_id) DO UPDATE SET proficiency=excluded.proficiency,
+                  verification_status=excluded.verification_status,assessment_score=excluded.assessment_score,
+                  proficiency_level=excluded.proficiency_level""",
+                  (sid,skill_level,verification,total,proficiency,row["skill_name"]))
         return {"assessment_id":assessment_id,"total_score":total,"verification_status":verification,
                 "proficiency":proficiency,"mcq_score":mcq_score,"theory_score":theory_score,"feedback":feedback}
 
