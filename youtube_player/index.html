@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;padding:0;font-family:system-ui,sans-serif;color:var(--text-color,#222);background:transparent}
+#player{width:100%;aspect-ratio:16/9;background:#111;border-radius:10px;overflow:hidden}
+.note{font-size:12px;opacity:.72;margin-top:7px}
+</style></head><body>
+<div id="player"></div><div class="note" id="status">Loading video player…</div>
+<script>
+(function(){
+ const send=(type,data)=>window.parent.postMessage({isStreamlitMessage:true,type,...data},"*");
+ const setValue=v=>send("streamlit:setComponentValue",{value:v});
+ const setHeight=h=>send("streamlit:setFrameHeight",{height:h});
+ let videoId="", player=null, watched=0, duration=0, lastTime=null, lastSent=0, completed=false, initial=0, ready=false;
+ function loadApi(){if(window.YT&&window.YT.Player){create();return;} const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);window.onYouTubeIframeAPIReady=create;}
+ function create(){
+   const args=window.__args||{}; videoId=args.video_id||""; initial=Number(args.initial_seconds||0);
+   if(!videoId)return;
+   player=new YT.Player("player",{videoId, playerVars:{start:Math.floor(initial),rel:0,modestbranding:1},events:{onReady:function(e){ready=true;duration=e.target.getDuration()||0;document.getElementById("status").textContent="Watch the video here. Progress saves automatically.";setHeight(480);},onStateChange:function(e){if(e.data===YT.PlayerState.PLAYING){lastTime=player.getCurrentTime();}else{lastTime=null;flush();}}}});
+ }
+ function flush(){if(!ready||!player)return;duration=player.getDuration()||duration;const payload={video_id:videoId,watched_seconds:Math.floor(watched),duration_seconds:Math.floor(duration),completed:completed};setValue(payload);lastSent=watched;}
+ setInterval(function(){
+   if(!ready||!player)return;
+   if(player.getPlayerState()===YT.PlayerState.PLAYING){
+     const now=player.getCurrentTime();
+     if(lastTime!==null){const delta=now-lastTime;if(delta>0&&delta<=2.5)watched+=delta;}
+     lastTime=now;duration=player.getDuration()||duration;
+     if(duration>0&&watched/duration>=0.90)completed=true;
+     if(watched-lastSent>=5)flush();
+     document.getElementById("status").textContent="Tracked watch time: "+Math.floor(watched/60)+"m "+Math.floor(watched%60)+"s"+(completed?" · Completed":"");
+   }
+ },1000);
+ window.addEventListener("message",function(e){const d=e.data||{};if(d.type==="streamlit:render"){window.__args=d.args||{};const id=window.__args.video_id||"";if(id!==videoId){if(player&&player.destroy)player.destroy();watched=0;completed=false;lastTime=null;loadApi();}}});
+ send("streamlit:componentReady",{apiVersion:1});setHeight(480);
+})();
+</script></body></html>
