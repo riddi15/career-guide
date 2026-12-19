@@ -150,6 +150,29 @@ div[data-testid="stExpander"]{border-radius:10px;}
 div[data-testid="stAlert"]{border-radius:8px;}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 
+/* Hard override for Streamlit metric DOM variants used on assessment results. */
+[data-testid="stMetric"],
+[data-testid="stMetric"] *,
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] *,
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] *,
+[data-testid="stMetricValue"] p,
+[data-testid="stMetricValue"] div,
+[data-testid="stMetricDelta"],
+[data-testid="stMetricDelta"] * {
+  color:#252A2B !important;
+  -webkit-text-fill-color:#252A2B !important;
+  opacity:1 !important;
+  text-shadow:none !important;
+}
+[data-testid="stMetricValue"] {
+  font-weight:750 !important;
+}
+[data-testid="stMetricLabel"] {
+  font-weight:600 !important;
+}
+
 /* Assessment result metric: force readable dark score and label on pale surface. */
 section[data-testid="stMain"] [data-testid="stMetric"],
 section[data-testid="stMain"] [data-testid="stMetric"] *,
