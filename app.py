@@ -208,11 +208,20 @@ elif page == "My Skills":
                     st.rerun()
             else:
                 level = st.selectbox("What is your current level?", ["Beginner", "Basic", "Intermediate", "Advanced"], key=f"level_{skill}")
-                kind = "Reassessment" if history else "Initial Verification"
-                button_label = "Take Retest" if history else "Take Assessment"
-                if st.button(button_label, key=f"take_{skill}", type="primary"):
-                    begin_assessment(skill, level, kind)
-                    st.rerun()
+                learning_state = assessment.learning_status(email, skill)
+                post_history = [x for x in history if x["assessment_type"] == "Post-Learning Assessment 2" and x["status"] == "Submitted"]
+                if learning_state.get("status") == "Completed" and not post_history:
+                    if st.button("Take Assessment 2 · Post-learning", key=f"post_ass_{skill}", type="primary"):
+                        begin_assessment(skill, level, "Post-Learning Assessment 2")
+                        st.rerun()
+                else:
+                    kind = "Reassessment" if history else "Initial Verification"
+                    button_label = "Take Retest" if history else "Take Assessment"
+                    if st.button(button_label, key=f"take_{skill}", type="primary"):
+                        begin_assessment(skill, level, kind)
+                        st.rerun()
+                if learning_state.get("status") == "Completed" and post_history:
+                    st.caption("Post-learning Assessment 2 submitted. Latest result is used to update your skill level and roadmap.")
 
     st.divider()
     ui.section("Test available")
@@ -404,8 +413,25 @@ elif page == "Learning Roadmap":
                     st.markdown(f"- [{kind}]({url})")
             st.write(f"**Practical task:** use {s} in '{first if n < len(roadmap_steps) / 2 else second}'.")
             st.caption("Video completion tracks learning engagement only. Skill proficiency is counted as complete only after assessment verification.")
-            with st.expander("How to verify this skill"):
-                st.write("Complete the practical task, then take the skill assessment in My Skills. Passing the assessment is what verifies proficiency.")
+            learning_state = assessment.learning_status(email, s)
+            post_history = [x for x in assessment.history(email, s) if x["assessment_type"] == "Post-Learning Assessment 2"]
+            if learning_state.get("status") != "Completed":
+                if st.button(f"I have completed the learning roadmap for {s}", key=f"learn_done_{s}", type="primary"):
+                    assessment.mark_learning_complete(email, s)
+                    st.success("Learning checkpoint saved. Assessment 2 is now available in My Skills.")
+                    st.rerun()
+            elif not any(x["status"] == "Submitted" for x in post_history):
+                st.success("Learning checkpoint completed · Assessment 2 is ready.")
+                if st.button(f"Start Assessment 2 for {s}", key=f"start_post_{s}", type="primary"):
+                    level_now = assessment.skill_status(email, s).get("proficiency_level") or "Beginner"
+                    begin_assessment(s, level_now, "Post-Learning Assessment 2")
+                    ss.nav = "My Skills"
+                    st.rerun()
+            else:
+                latest_post = post_history[0]
+                st.info(f"Assessment 2 result: {latest_post['total_score']:.1f}% · {latest_post.get('verification_status') or 'Result saved'}")
+            with st.expander("How this checkpoint works"):
+                st.write("Finish the recommended video/course and practical task, then mark the learning checkpoint complete. Assessment 2 uses a separate post-learning question set. Your score and weak topics are used to refresh the roadmap.")
     ui.section("Practice projects")
     known = sum(levels.get(s) == "Known" for s in CAREERS[career]["skills"])
     beginner = known < len(CAREERS[career]["skills"]) / 2
