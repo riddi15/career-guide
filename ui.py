@@ -150,6 +150,80 @@ div[data-testid="stExpander"]{border-radius:10px;}
 div[data-testid="stAlert"]{border-radius:8px;}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 
+/* ---------- CareerGuide palette override: CSS colours only ---------- */
+:root {
+  --navy:#393D3F !important;
+  --navy2:#393D3F !important;
+  --ink:#393D3F !important;
+  --muted:#666D6D !important;
+  --line:#D5BBB1 !important;
+  --bg:#F8F3F0 !important;
+  --accent:#E76D83 !important;
+  --accent-soft:#F9E9ED !important;
+}
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+  background-color:#F8F3F0 !important;
+  color:#393D3F !important;
+}
+section[data-testid="stSidebar"],
+section[data-testid="stSidebar"] > div {
+  background-color:#393D3F !important;
+}
+section[data-testid="stSidebar"] * { color:#D5BBB1; }
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+  background-color:rgba(201,140,167,.24) !important;
+  border-left-color:#E76D83 !important;
+}
+.card, .kpi, .empty, details,
+div[data-testid="stVerticalBlockBorderWrapper"],
+div[data-testid="stExpander"] {
+  background-color:#FFFCFA !important;
+  border-color:#D5BBB1 !important;
+}
+.ph { border-bottom-color:#D5BBB1 !important; }
+.ph p, .sub, .kpi .top, .kpi .s, .empty p, .next .wk {
+  color:#666D6D !important;
+}
+.stButton > button[kind="primary"],
+button[kind="primary"],
+[data-testid="stFormSubmitButton"] button {
+  background-color:#E76D83 !important;
+  border-color:#E76D83 !important;
+  color:#FFFFFF !important;
+}
+.stButton > button[kind="primary"]:hover,
+button[kind="primary"]:hover,
+[data-testid="stFormSubmitButton"] button:hover {
+  background-color:#C98CA7 !important;
+  border-color:#C98CA7 !important;
+  color:#FFFFFF !important;
+}
+.stButton > button:not([kind="primary"]) {
+  border-color:#D5BBB1 !important;
+  color:#393D3F !important;
+  background-color:#FFFCFA !important;
+}
+.stButton > button:not([kind="primary"]):hover {
+  border-color:#E76D83 !important;
+  color:#C65C72 !important;
+}
+div[data-baseweb="input"], div[data-baseweb="textarea"],
+div[data-baseweb="select"] > div {
+  background-color:#FFFCFA !important;
+  border-color:#D5BBB1 !important;
+}
+div[data-baseweb="input"] input, div[data-baseweb="textarea"] textarea,
+[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p {
+  color:#393D3F !important;
+  -webkit-text-fill-color:#393D3F !important;
+}
+div[data-testid="stAlert"] {
+  border-color:#D5BBB1 !important;
+}
+.stProgress > div > div > div > div {
+  background-color:#9CC4B2 !important;
+}
+
 /* ---------- cross-browser form control normalization ---------- */
 .stApp { color-scheme: light !important; }
 div[data-baseweb="input"],
