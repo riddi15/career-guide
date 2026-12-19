@@ -182,3 +182,43 @@ def seed_resources(skill):
     return {"Video": f"https://www.youtube.com/results?search_query={q}+tutorial",
             "Documentation": DOCS.get(skill, f"https://www.google.com/search?q={q}+official+documentation"),
             "Course": f"https://www.coursera.org/search?query={q}"}
+
+
+# ---------- evidence-based learning video progress ----------
+def save_video_progress(email, skill, video_id, watched_seconds, duration_seconds, completed=False):
+    """Persist accumulated playback time; completion requires >=90% watched time."""
+    watched = max(0, int(watched_seconds or 0))
+    duration = max(0, int(duration_seconds or 0))
+    done = int(bool(completed) and duration > 0 and watched >= duration * 0.90)
+    run("""CREATE TABLE IF NOT EXISTS learning_video_progress(
+        email TEXT NOT NULL, skill TEXT NOT NULL, video_id TEXT NOT NULL,
+        watched_seconds INTEGER NOT NULL DEFAULT 0, duration_seconds INTEGER NOT NULL DEFAULT 0,
+        completed INTEGER NOT NULL DEFAULT 0, updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(email, skill, video_id))""")
+    run("""INSERT INTO learning_video_progress(email,skill,video_id,watched_seconds,duration_seconds,completed)
+        VALUES(?,?,?,?,?,?)
+        ON CONFLICT(email,skill,video_id) DO UPDATE SET
+        watched_seconds=MAX(learning_video_progress.watched_seconds,excluded.watched_seconds),
+        duration_seconds=MAX(learning_video_progress.duration_seconds,excluded.duration_seconds),
+        completed=MAX(learning_video_progress.completed,excluded.completed),
+        updated_at=CURRENT_TIMESTAMP""",
+        (email, skill, video_id, watched, duration, done))
+
+def video_progress(email, skill, video_id):
+    run("""CREATE TABLE IF NOT EXISTS learning_video_progress(
+        email TEXT NOT NULL, skill TEXT NOT NULL, video_id TEXT NOT NULL,
+        watched_seconds INTEGER NOT NULL DEFAULT 0, duration_seconds INTEGER NOT NULL DEFAULT 0,
+        completed INTEGER NOT NULL DEFAULT 0, updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(email, skill, video_id))""")
+    rows = run("SELECT watched_seconds,duration_seconds,completed FROM learning_video_progress WHERE email=? AND skill=? AND video_id=?",
+               (email, skill, video_id))
+    return {"watched_seconds": rows[0][0], "duration_seconds": rows[0][1], "completed": bool(rows[0][2])} if rows else {"watched_seconds": 0, "duration_seconds": 0, "completed": False}
+
+def skill_video_progress(email, skill, video_ids):
+    if not video_ids:
+        return {"completed": 0, "total": 0, "percent": 0}
+    marks = ",".join("?" for _ in video_ids)
+    rows = run(f"SELECT COUNT(*),COALESCE(SUM(completed),0) FROM learning_video_progress WHERE email=? AND skill=? AND video_id IN ({marks})",
+               (email, skill, *video_ids))
+    total_done = int(rows[0][1] or 0)
+    return {"completed": total_done, "total": len(video_ids), "percent": round(100*total_done/len(video_ids))}
