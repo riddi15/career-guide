@@ -17,7 +17,7 @@ if not core.semantic_status()["attempted"]:  # load MiniLM once per server proce
         core.warmup()
 ss = st.session_state
 OPTS = ["Not Started", "In Progress", "Completed"]
-GREEN, AMBER, RED, SLATE = "#0F9D74", "#E0A030", "#D1495B", "#CBD5E1"
+GREEN, AMBER, RED, SLATE = "#9CC4B2", "#C98CA7", "#E76D83", "#D5BBB1"
 PAGES = {
     "Dashboard": "Your career overview: target, progress and what to do next.",
     "My Profile": "Personal and academic details that shape your recommendations and study plan.",
