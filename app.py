@@ -41,6 +41,11 @@ def begin_assessment(skill, level, kind):
     aid = assessment.start(email, skill, kind, level=level, force=True)
     ss.active_assessment_id = aid
 
+def begin_post_learning_assessment(skill, level):
+    begin_assessment(skill, level, "Post-Learning Assessment 2")
+    # This callback runs before widgets are instantiated on the next rerun.
+    ss.nav = "My Skills"
+
 def submit_active_assessment(aid, attempt):
     for i in range(len(attempt["questions"]["mcq"])):
         value = ss.get(f"ass_{aid}_m{i}")
@@ -422,11 +427,9 @@ elif page == "Learning Roadmap":
                     st.rerun()
             elif not any(x["status"] == "Submitted" for x in post_history):
                 st.success("Learning checkpoint completed · Assessment 2 is ready.")
-                if st.button(f"Start Assessment 2 for {s}", key=f"start_post_{s}", type="primary"):
-                    level_now = assessment.skill_status(email, s).get("proficiency_level") or "Beginner"
-                    begin_assessment(s, level_now, "Post-Learning Assessment 2")
-                    ss.nav = "My Skills"
-                    st.rerun()
+                level_now = assessment.skill_status(email, s).get("proficiency_level") or "Beginner"
+                st.button(f"Start Assessment 2 for {s}", key=f"start_post_{s}", type="primary",
+                          on_click=begin_post_learning_assessment, args=(s, level_now))
             else:
                 latest_post = post_history[0]
                 st.info(f"Assessment 2 result: {latest_post['total_score']:.1f}% · {latest_post.get('verification_status') or 'Result saved'}")
