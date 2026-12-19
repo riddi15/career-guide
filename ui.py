@@ -150,6 +150,26 @@ div[data-testid="stExpander"]{border-radius:10px;}
 div[data-testid="stAlert"]{border-radius:8px;}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 
+/* Assessment result metric: force readable dark score and label on pale surface. */
+section[data-testid="stMain"] [data-testid="stMetric"],
+section[data-testid="stMain"] [data-testid="stMetric"] *,
+section[data-testid="stMain"] [data-testid="stMetric"] p,
+section[data-testid="stMain"] [data-testid="stMetric"] label,
+section[data-testid="stMain"] [data-testid="stMetric"] div {
+  color:#393D3F !important;
+  -webkit-text-fill-color:#393D3F !important;
+  opacity:1 !important;
+}
+section[data-testid="stMain"] [data-testid="stMetricLabel"],
+section[data-testid="stMain"] [data-testid="stMetricLabel"] *,
+section[data-testid="stMain"] [data-testid="stMetricValue"],
+section[data-testid="stMain"] [data-testid="stMetricValue"] *,
+section[data-testid="stMain"] [data-testid="stMetricValue"] div {
+  color:#393D3F !important;
+  -webkit-text-fill-color:#393D3F !important;
+  opacity:1 !important;
+}
+
 /* ---------- Global light-surface text contrast ---------- */
 section[data-testid="stMain"],
 section[data-testid="stMain"] [data-testid="stMarkdownContainer"],
