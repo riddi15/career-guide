@@ -2,12 +2,14 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 import core
+import assessment
 import ui
 from data import CAREERS
 
 SYSTEM_NAME = "AI-Based Personalized Career Recommendation and Dynamic Skill Gap Analysis System"
 st.set_page_config(page_title="CareerGuide", layout="wide")
 core.init_db()
+assessment.init_db()
 ui.inject()
 if not core.semantic_status()["attempted"]:  # load MiniLM once per server process; the app works without it
     with st.spinner("Loading the MiniLM language model (first start only)..."):
@@ -18,7 +20,8 @@ GREEN, AMBER, RED, SLATE = "#0F9D74", "#E0A030", "#D1495B", "#CBD5E1"
 PAGES = {
     "Dashboard": "Your career overview: target, progress and what to do next.",
     "My Profile": "Personal and academic details that shape your recommendations and study plan.",
-    "My Skills": "Skills you already have and how proficient you are in each.",
+    "My Skills": "Add skills and verify your knowledge through an assessment.",
+    "Skill Assessment": "Complete timed MCQs and written questions to verify each skill.",
     "Career Recommendations": "Careers ranked by how well they fit your interests, skills and background.",
     "Skill Gap Analysis": "Skills your target career requires compared with the skills you have.",
     "Learning Roadmap": "A personalised, ordered study plan with resources and practice projects.",
@@ -137,58 +140,111 @@ elif page == "My Profile":
             st.success("Profile saved.")
 
 elif page == "My Skills":
+    st.markdown("Add a skill to your profile only after completing its assessment. Each assessment includes 10 MCQs and 3 written questions, with a 20-minute server-enforced time limit.")
     with st.container(border=True):
-        if st.checkbox("Complete Beginner", value=not levels) and levels:
-            if st.button("Clear my skills and start from zero"):
-                [core.set_skill(email, s, None) for s in levels]
+        skill_text = st.text_area("Skills you want to verify", placeholder="For example: Python, HTML, CSS")
+        if st.button("Start skill assessment", type="primary"):
+            parsed = core.analyze_skills(skill_text)
+            found = list(dict.fromkeys(d["skill"] for d in parsed["direct"]))
+            if not found:
+                st.warning("Please enter a recognised skill from the skill catalogue.")
+            else:
+                queue = []
+                for skill in found:
+                    aid = assessment.start(email, skill, "Initial Verification", force=True)
+                    queue.append({"skill": skill, "id": aid})
+                ss.assessment_queue = queue
+                ss.nav = "Skill Assessment"
                 st.rerun()
-        text = st.text_area("Type skills, for example: JS, ML, pyhton")
-        level = st.radio("Level", ["Known", "Partial"], horizontal=True,
-                         format_func={"Known": "Proficient", "Partial": "Partially proficient"}.get)
-        if st.button("Add skills", type="primary"):
-            res = core.analyze_skills(text)
-            found, unknown = [d["skill"] for d in res["direct"]], res["unknown"]
-            for s in found:
-                core.set_skill(email, s, level)
-            label = "Proficient" if level == "Known" else "Partially proficient"
-            msg = [f"Saved as {label}: {', '.join(found)}."] if found else []
-            inferred = [f'"{d["phrase"]}" as {d["skill"]}' for d in res["direct"] if d["method"] != "alias"]
-            if inferred:
-                msg.append(f"Matched by spelling or meaning: {'; '.join(inferred)}.")
-            if unknown:
-                msg.append(f"Not recognised: {', '.join(unknown)}. Please check the spelling or try another name.")
-            ss.msg = " ".join(msg) or "Please type at least one skill."
-            ss.suggestions = [x for x in res["suggested"] if x["skill"] not in levels and x["skill"] not in found]
-            st.rerun()
-        if "msg" in ss:
-            st.info(ss.pop("msg"))
-    suggestions = [x for x in ss.get("suggestions", []) if x["skill"] not in levels]
-    if suggestions:
-        with st.container(border=True):
-            st.markdown("**Related skills (suggested, not added).** Related does not mean you have the skill. Tick only the ones you really have.")
-            why = {x["skill"]: x["reason"] for x in suggestions}
-            picked = st.multiselect("Related skills", list(why), format_func=lambda s: f"{s}: {why[s]}", label_visibility="collapsed")
-            c1, c2 = st.columns(2)
-            if c1.button("Add selected related skills") and picked:
-                for s in picked:
-                    core.set_skill(email, s, level)
-                ss.pop("suggestions", None)
-                ss.msg = f"Saved as {'Proficient' if level == 'Known' else 'Partially proficient'}: {', '.join(picked)}."
-                st.rerun()
-            if c2.button("Dismiss suggestions"):
-                ss.pop("suggestions", None)
-                st.rerun()
+            if parsed["unknown"]:
+                st.caption("Not recognised: " + ", ".join(parsed["unknown"]))
     ui.section(f"Your skills ({len(levels)})")
     if not levels:
-        ui.empty("No skills added yet", "Add the skills you already have to get accurate recommendations and a shorter roadmap.", "layers")
-    for s, lv in sorted(levels.items(), key=lambda x: (x[1] != "Known", x[0])):
-        label = "Proficient" if lv == "Known" else "Partially proficient"
-        c1, c2, c3 = st.columns([4, 3, 2])
-        c1.markdown(f'<div class="title" style="padding-top:.45rem">{ui.e(s)}</div>', unsafe_allow_html=True)
+        ui.empty("No verified skills yet", "Complete an assessment to add your first verified skill.", "layers")
+    for skill, level_value in sorted(levels.items()):
+        status = assessment.skill_status(email, skill)
+        verified = status.get("verification_status") in ("Verified", "Highly Proficient")
+        label = "Highly Proficient" if status.get("verification_status") == "Highly Proficient" else "Verified" if verified else "Assessment required"
+        c1, c2, c3 = st.columns([3, 2, 2])
+        c1.markdown(f'<div class="title" style="padding-top:.45rem">{ui.e(skill)}</div>', unsafe_allow_html=True)
         c2.markdown(f'<div style="padding-top:.4rem">{ui.chip(label)}</div>', unsafe_allow_html=True)
-        if c3.button(f"Remove {s} ({label})", key=s):
-            core.set_skill(email, s, None)
+        if c3.button("Retake assessment", key=f"retake_{skill}"):
+            aid = assessment.start(email, skill, "Reassessment", force=True)
+            ss.assessment_queue = [{"skill": skill, "id": aid}]
+            ss.nav = "Skill Assessment"
             st.rerun()
+        if not verified and status.get("verification_status") != "Assessment Pending":
+            st.caption(f"{skill}: latest score {status.get('assessment_score', 0)}% · {status.get('proficiency_level', 'Pending')}")
+
+elif page == "Skill Assessment":
+    queue = ss.get("assessment_queue", [])
+    active = queue[0] if queue else None
+    if active is None:
+        pending = [x for x in assessment.history(email) if x["status"] == "In Progress"]
+        if pending:
+            active = {"skill": pending[0]["skill_name"], "id": pending[0]["assessment_id"]}
+    if active is None:
+        ui.empty("No assessment in progress", "Go to My Skills, enter a skill, and start its assessment.", "check")
+        cta("Go to My Skills", "My Skills")
+    else:
+        attempt = assessment.get(active["id"], email)
+        if not attempt:
+            st.error("Assessment could not be loaded. Please start it again from My Skills.")
+        else:
+            st.subheader(f"{attempt['skill_name']} · {attempt['assessment_type']}")
+            if attempt["status"] == "Submitted":
+                st.success(f"Assessment submitted · {attempt['total_score']}% · {attempt['verification_status']}")
+                st.write(f"Proficiency level: **{attempt['proficiency']}**")
+                feedback = attempt.get("feedback", {})
+                st.write(f"MCQs correct: {feedback.get('mcq_correct', 0)} / {feedback.get('mcq_total', 10)}")
+                st.info(feedback.get("note", ""))
+                for item in feedback.get("theory", []):
+                    with st.expander(f"Written answer feedback · {item['score']}%"):
+                        st.write(item["question"])
+                        st.write(item["feedback"])
+                st.caption("Assessment history is saved to your account. Theory scoring is automated feedback, not a human evaluation.")
+                if queue:
+                    ss.assessment_queue = queue[1:]
+                    if ss.assessment_queue:
+                        st.info("You have another skill assessment waiting in your queue.")
+                        if st.button("Continue to next assessment", type="primary"):
+                            st.rerun()
+                cta("Back to My Skills", "My Skills")
+            else:
+                from datetime import datetime, timezone
+                deadline = datetime.fromisoformat(attempt["deadline_at"])
+                remaining = max(0, int((deadline - datetime.now(timezone.utc)).total_seconds()))
+                st.caption(f"Time remaining: {remaining // 60:02d}:{remaining % 60:02d} · 70% MCQ + 30% written answers")
+                st.progress(min(1.0, max(0.0, 1 - remaining / assessment.LIMIT_SECONDS)))
+                if remaining <= 0:
+                    result = assessment.submit(active["id"], email, auto=True)
+                    st.warning("Time is up. Your assessment has been auto-submitted.")
+                    st.rerun()
+                else:
+                    st.markdown("#### Part A · Multiple-choice questions")
+                    for i, question in enumerate(attempt["questions"]["mcq"]):
+                        previous = attempt["answers"].get(f"m{i}")
+                        selected = st.radio(
+                            f"{i + 1}. {question['q']}",
+                            options=list(range(len(question["options"]))),
+                            format_func=lambda n, opts=question["options"]: opts[n],
+                            index=previous if isinstance(previous, int) else None,
+                            key=f"ass_{active['id']}_m{i}",
+                        )
+                    st.markdown("#### Part B · Written / theoretical questions")
+                    for i, question in enumerate(attempt["questions"]["theory"]):
+                        st.text_area(question["q"], value=attempt["answers"].get(f"t{i}", ""),
+                                     key=f"ass_{active['id']}_t{i}", height=110)
+                    if st.button("Submit assessment", type="primary"):
+                        for i in range(len(attempt["questions"]["mcq"])):
+                            value = ss.get(f"ass_{active['id']}_m{i}")
+                            if value is not None:
+                                assessment.save_answer(active["id"], email, f"m{i}", value)
+                        for i in range(len(attempt["questions"]["theory"])):
+                            value = ss.get(f"ass_{active['id']}_t{i}", "")
+                            assessment.save_answer(active["id"], email, f"t{i}", value)
+                        assessment.submit(active["id"], email)
+                        st.rerun()
 
 elif page == "Career Recommendations":
     if interests or levels or wish:
