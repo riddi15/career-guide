@@ -163,29 +163,116 @@ def questions_for(skill):
             "theory":[{"q":q,"must":m,"bonus":b} for q,m,b in theory]}
 
 def _level_questions(skill, level, attempt_no):
-    """Create a distinct, level-framed attempt with varied wording and shuffled choices."""
+    """Generate a distinct contextualised question set per skill level and attempt."""
     base = questions_for(skill)
     level = level if level in ("Beginner", "Basic", "Intermediate", "Advanced") else "Beginner"
     contexts = {
-        "Beginner": ["You are learning {skill}. ", "In a beginner {skill} exercise, ", "While practising {skill} basics, "],
-        "Basic": ["While completing a basic {skill} task, ", "For a routine {skill} workflow, ", "In a foundational {skill} exercise, "],
-        "Intermediate": ["In a practical {skill} project, ", "When debugging a {skill} implementation, ", "For an applied {skill} scenario, "],
-        "Advanced": ["While designing a production-grade {skill} solution, ", "For a complex {skill} engineering task, ", "When optimising an advanced {skill} system, "],
-    }[level]
+    "Beginner": [
+        "You are learning {skill}. ",
+        "In a first-week {skill} exercise, ",
+        "While practising {skill} fundamentals, ",
+        "A beginner is trying {skill}. ",
+        "For a simple {skill} task, ",
+        "During an introductory {skill} lesson, ",
+        "A learner is reviewing {skill} basics. ",
+        "In a guided {skill} example, ",
+        "For a starter {skill} assignment, ",
+        "While exploring basic {skill} features, ",
+        "A student begins a {skill} exercise. ",
+        "In a simple classroom {skill} task, ",
+        "While learning the vocabulary of {skill}, ",
+        "For an entry-level {skill} question, ",
+        "During basic {skill} practice, ",
+        "A new learner works with {skill}. ",
+        "In an introductory {skill} project, ",
+        "While revising the basics of {skill}, ",
+        "For a beginner-friendly {skill} example, ",
+        "At the start of learning {skill}, "
+    ],
+    "Basic": [
+        "While completing a basic {skill} task, ",
+        "For a routine {skill} workflow, ",
+        "In a foundational {skill} exercise, ",
+        "When applying a core {skill} feature, ",
+        "For a standard {skill} assignment, ",
+        "During regular {skill} practice, ",
+        "In a simple real-world {skill} task, ",
+        "When using a common {skill} technique, ",
+        "For a typical {skill} requirement, ",
+        "While implementing a basic {skill} solution, ",
+        "In a day-to-day {skill} workflow, ",
+        "When checking a core {skill} concept, ",
+        "For a small {skill} project, ",
+        "While working through a standard {skill} example, ",
+        "In a basic troubleshooting task for {skill}, ",
+        "When selecting a familiar {skill} feature, ",
+        "For an ordinary {skill} use case, ",
+        "While reviewing common {skill} practices, ",
+        "In a routine {skill} implementation, ",
+        "When completing a foundational {skill} task, "
+    ],
+    "Intermediate": [
+        "In a practical {skill} project, ",
+        "When debugging a {skill} implementation, ",
+        "For an applied {skill} scenario, ",
+        "While integrating {skill} into a system, ",
+        "When comparing approaches in {skill}, ",
+        "For a multi-step {skill} requirement, ",
+        "While testing a {skill} component, ",
+        "In a moderately complex {skill} workflow, ",
+        "When improving a {skill} solution, ",
+        "For a team-based {skill} task, ",
+        "While analysing a {skill} use case, ",
+        "When handling an edge case in {skill}, ",
+        "In a project that depends on {skill}, ",
+        "While reviewing a {skill} design decision, ",
+        "For an application-level {skill} challenge, ",
+        "When diagnosing a defect involving {skill}, ",
+        "In a performance-aware {skill} task, ",
+        "While refactoring a {skill} implementation, ",
+        "When validating a {skill} feature, ",
+        "For a practical intermediate {skill} challenge, "
+    ],
+    "Advanced": [
+        "While designing a production-grade {skill} solution, ",
+        "For a complex {skill} engineering task, ",
+        "When optimising an advanced {skill} system, ",
+        "While evaluating architectural trade-offs in {skill}, ",
+        "For a high-scale {skill} deployment, ",
+        "When analysing failure modes in {skill}, ",
+        "While securing a production {skill} workflow, ",
+        "In a performance-critical {skill} system, ",
+        "When designing resilient {skill} components, ",
+        "For an advanced {skill} integration challenge, ",
+        "While reviewing scalability constraints in {skill}, ",
+        "When choosing between competing {skill} architectures, ",
+        "For a complex debugging case involving {skill}, ",
+        "While planning a maintainable {skill} platform, ",
+        "In a production incident involving {skill}, ",
+        "When assessing reliability in a {skill} system, ",
+        "For an expert-level {skill} design review, ",
+        "While tuning a demanding {skill} workload, ",
+        "When managing complex dependencies in {skill}, ",
+        "In an advanced {skill} engineering scenario, "
+    ]
+}
+    frames = contexts[level]
     mcq = []
     for i, original in enumerate(base["mcq"]):
         q = dict(original)
-        q["q"] = contexts[(attempt_no + i) % len(contexts)].format(skill=skill) + q["q"]
+        q["q"] = frames[(attempt_no + i * 3) % len(frames)].format(skill=skill) + q["q"]
+        # Rotate choices deterministically so the correct option is recalculated correctly.
         shift = (attempt_no + i) % len(q["options"])
         q["options"] = q["options"][shift:] + q["options"][:shift]
         q["correct"] = (q["correct"] - shift) % len(q["options"])
         mcq.append(q)
-    question_shift = (attempt_no * 3) % max(1, len(mcq))
-    mcq = mcq[question_shift:] + mcq[:question_shift]
+    # Rotate the question order independently of the wording.
+    offset = (attempt_no * 3) % max(1, len(mcq))
+    mcq = mcq[offset:] + mcq[:offset]
     theory = []
     for i, original in enumerate(base["theory"]):
         q = dict(original)
-        q["q"] = contexts[(attempt_no + i) % len(contexts)].format(skill=skill) + q["q"]
+        q["q"] = frames[(attempt_no + i * 5) % len(frames)].format(skill=skill) + q["q"]
         theory.append(q)
     return {"mcq": mcq, "theory": theory}
 
