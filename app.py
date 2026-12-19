@@ -37,6 +37,25 @@ def go_to(page):
 def cta(label, page, primary=True):
     st.button(label, on_click=go_to, args=(page,), key=f"cta_{page}_{label}", type="primary" if primary else "secondary")
 
+def start_skill_assessments(skill_text):
+    parsed = core.analyze_skills(skill_text)
+    found = list(dict.fromkeys(d["skill"] for d in parsed["direct"]))
+    if not found:
+        ss.skill_assessment_notice = "Please enter a recognised skill from the skill catalogue."
+        return
+    queue = []
+    for skill in found:
+        aid = assessment.start(email, skill, "Initial Verification", force=True)
+        queue.append({"skill": skill, "id": aid})
+    ss.assessment_queue = queue
+    ss.nav = "Skill Assessment"
+
+
+def start_single_assessment(skill, assessment_type):
+    aid = assessment.start(email, skill, assessment_type, force=True)
+    ss.assessment_queue = [{"skill": skill, "id": aid}]
+    ss.nav = "Skill Assessment"
+
 
 # ---------------------------------------------------------------- sign in
 if "email" not in ss:
@@ -164,21 +183,12 @@ elif page == "My Skills":
     st.markdown("Add a skill to your profile only after completing its assessment. Each assessment includes 10 MCQs and 3 written questions, with a 20-minute server-enforced time limit.")
     with st.container(border=True):
         skill_text = st.text_area("Skills you want to verify", placeholder="For example: Python, HTML, CSS")
-        if st.button("Start skill assessment", type="primary"):
-            parsed = core.analyze_skills(skill_text)
-            found = list(dict.fromkeys(d["skill"] for d in parsed["direct"]))
-            if not found:
-                st.warning("Please enter a recognised skill from the skill catalogue.")
-            else:
-                queue = []
-                for skill in found:
-                    aid = assessment.start(email, skill, "Initial Verification", force=True)
-                    queue.append({"skill": skill, "id": aid})
-                ss.assessment_queue = queue
-                ss.nav = "Skill Assessment"
-                st.rerun()
-            if parsed["unknown"]:
-                st.caption("Not recognised: " + ", ".join(parsed["unknown"]))
+        st.button("Start skill assessment", type="primary", on_click=start_skill_assessments, args=(skill_text,))
+        if ss.get("skill_assessment_notice"):
+            st.warning(ss.pop("skill_assessment_notice"))
+        parsed_preview = core.analyze_skills(skill_text) if skill_text.strip() else {"unknown": []}
+        if parsed_preview["unknown"]:
+            st.caption("Not recognised: " + ", ".join(parsed_preview["unknown"]))
     ui.section(f"Your skills ({len(levels)})")
     if not levels:
         ui.empty("No verified skills yet", "Complete an assessment to add your first verified skill.", "layers")
@@ -189,11 +199,8 @@ elif page == "My Skills":
         c1, c2, c3 = st.columns([3, 2, 2])
         c1.markdown(f'<div class="title" style="padding-top:.45rem">{ui.e(skill)}</div>', unsafe_allow_html=True)
         c2.markdown(f'<div style="padding-top:.4rem">{ui.chip(label)}</div>', unsafe_allow_html=True)
-        if c3.button("Retake assessment", key=f"retake_{skill}"):
-            aid = assessment.start(email, skill, "Reassessment", force=True)
-            ss.assessment_queue = [{"skill": skill, "id": aid}]
-            ss.nav = "Skill Assessment"
-            st.rerun()
+        c3.button("Retake assessment", key=f"retake_{skill}", on_click=start_single_assessment,
+                  args=(skill, "Reassessment"))
         if not verified and status.get("verification_status") != "Assessment Pending":
             st.caption(f"{skill}: latest score {status.get('assessment_score', 0)}% · {status.get('proficiency_level', 'Pending')}")
 
@@ -373,11 +380,8 @@ elif page == "Learning Roadmap":
             st.write("2. Solve at least 5 small practical exercises.")
             st.write("3. Build a small project without copying a complete solution.")
             st.write("4. Explain your approach and debug at least one issue yourself.")
-        if st.button(f"Retake {focus_skill} assessment", type="primary"):
-            aid = assessment.start(email, focus_skill, "Reassessment", force=True)
-            ss.assessment_queue = [{"skill": focus_skill, "id": aid}]
-            ss.nav = "Skill Assessment"
-            st.rerun()
+        st.button(f"Retake {focus_skill} assessment", type="primary",
+                  on_click=start_single_assessment, args=(focus_skill, "Reassessment"))
         st.caption("Pass threshold: 60%. After passing, your full career roadmap and dependent skills will unlock.")
     else:
         prog = core.roadmap_progress(career, levels, hours)
