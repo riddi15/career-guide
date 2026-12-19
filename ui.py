@@ -150,6 +150,67 @@ div[data-testid="stExpander"]{border-radius:10px;}
 div[data-testid="stAlert"]{border-radius:8px;}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
 
+/* ---------- Global light-surface text contrast ---------- */
+section[data-testid="stMain"],
+section[data-testid="stMain"] [data-testid="stMarkdownContainer"],
+section[data-testid="stMain"] [data-testid="stMarkdownContainer"] *,
+section[data-testid="stMain"] .stCaption,
+section[data-testid="stMain"] .stCaption *,
+section[data-testid="stMain"] [data-testid="stWidgetLabel"],
+section[data-testid="stMain"] [data-testid="stWidgetLabel"] *,
+section[data-testid="stMain"] label,
+section[data-testid="stMain"] label p,
+section[data-testid="stMain"] label span,
+section[data-testid="stMain"] [data-testid="stMetricLabel"],
+section[data-testid="stMain"] [data-testid="stMetricLabel"] *,
+section[data-testid="stMain"] [data-testid="stMetricValue"],
+section[data-testid="stMain"] [data-testid="stMetricValue"] *,
+section[data-testid="stMain"] [data-testid="stMetricDelta"],
+section[data-testid="stMain"] [data-testid="stMetricDelta"] *,
+section[data-testid="stMain"] [data-testid="stDataFrame"],
+section[data-testid="stMain"] [data-testid="stTable"],
+section[data-testid="stMain"] [role="radiogroup"] label,
+section[data-testid="stMain"] [role="radiogroup"] label *,
+section[data-testid="stMain"] [role="checkbox"],
+section[data-testid="stMain"] [role="checkbox"] *,
+section[data-testid="stMain"] [role="combobox"],
+section[data-testid="stMain"] [role="combobox"] *,
+section[data-testid="stMain"] [data-baseweb="select"] *,
+section[data-testid="stMain"] [data-baseweb="tag"] * {
+  color:#393D3F !important;
+  -webkit-text-fill-color:#393D3F !important;
+}
+section[data-testid="stMain"] input,
+section[data-testid="stMain"] textarea {
+  color:#393D3F !important;
+  -webkit-text-fill-color:#393D3F !important;
+  caret-color:#393D3F !important;
+}
+section[data-testid="stMain"] input::placeholder,
+section[data-testid="stMain"] textarea::placeholder {
+  color:#77716E !important;
+  -webkit-text-fill-color:#77716E !important;
+  opacity:1 !important;
+}
+/* Keep intentional accent buttons and sidebar contrast intact. */
+section[data-testid="stMain"] .stButton > button[kind="primary"],
+section[data-testid="stMain"] .stButton > button[kind="primary"] *,
+section[data-testid="stMain"] [data-testid="stFormSubmitButton"] button,
+section[data-testid="stMain"] [data-testid="stFormSubmitButton"] button * {
+  color:#FFFFFF !important;
+  -webkit-text-fill-color:#FFFFFF !important;
+}
+section[data-testid="stSidebar"],
+section[data-testid="stSidebar"] * {
+  color:#D5BBB1;
+}
+section[data-testid="stSidebar"] .brand b,
+section[data-testid="stSidebar"] .who b,
+section[data-testid="stSidebar"] .who .av {
+  color:#FFFFFF !important;
+  -webkit-text-fill-color:#FFFFFF !important;
+}
+
 /* ---------- Assessment experience: timer and question cards ---------- */
 .st-key-assessment_timer {
   background:#FFFCFA !important;
