@@ -386,7 +386,7 @@ elif page == "Learning Roadmap":
             f'({prog["hours_done"]} done) · about {weeks} weeks at {hours} hours per week · '
             f'roadmap version {core.save_version(email, career, plan)}</div>' + ui.segbar(counts))
         first, second = CAREERS[career]["projects"]
-            if not plan:
+        if not plan:
             ui.empty("Roadmap complete", "You have every skill this career requires.", "check")
         for n, step in enumerate(plan):
             s = step["skill"]
