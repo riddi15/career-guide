@@ -386,25 +386,25 @@ elif page == "Learning Roadmap":
             f'({prog["hours_done"]} done) · about {weeks} weeks at {hours} hours per week · '
             f'roadmap version {core.save_version(email, career, plan)}</div>' + ui.segbar(counts))
         first, second = CAREERS[career]["projects"]
-        if not plan:
-        ui.empty("Roadmap complete", "You have every skill this career requires.", "check")
-    for n, step in enumerate(plan):
-        s = step["skill"]
-        with st.expander(f"Weeks {step['start']}-{step['end']}: {s} ({step['hours']:.0f} h)"):
-            st.markdown(ui.chip("In Progress" if levels.get(s) == "Partial" else "Not Started"), unsafe_allow_html=True)
-            st.write(step["why"])
-            st.markdown(" | ".join(f"[{k}]({v})" for k, v in sorted(core.resources(s).items(), key=lambda x: x[0] != learn)))
-            st.write(f"Practice project: use {s} in '{first if n < len(plan) / 2 else second}'.")
-            now = "In Progress" if levels.get(s) == "Partial" else "Not Started"
-            new = st.selectbox("Status", OPTS, index=OPTS.index(now), key=f"st_{s}")
-            if new != now:
-                core.log_progress(email, s, new)
-                st.rerun()
-    ui.section("Practice projects")
-    known = sum(levels.get(s) == "Known" for s in CAREERS[career]["skills"])
-    beginner = known < len(CAREERS[career]["skills"]) / 2
-    ui.card(f'<h4>Recommended for your level</h4><div class="sub">{ui.e(first if beginner else second)}</div>')
-    cta("Review progress", "Progress Tracker", primary=False)
+            if not plan:
+            ui.empty("Roadmap complete", "You have every skill this career requires.", "check")
+        for n, step in enumerate(plan):
+            s = step["skill"]
+            with st.expander(f"Weeks {step['start']}-{step['end']}: {s} ({step['hours']:.0f} h)"):
+                st.markdown(ui.chip("In Progress" if levels.get(s) == "Partial" else "Not Started"), unsafe_allow_html=True)
+                st.write(step["why"])
+                st.markdown(" | ".join(f"[{k}]({v})" for k, v in sorted(core.resources(s).items(), key=lambda x: x[0] != learn)))
+                st.write(f"Practice project: use {s} in '{first if n < len(plan) / 2 else second}'.")
+                now = "In Progress" if levels.get(s) == "Partial" else "Not Started"
+                new = st.selectbox("Status", OPTS, index=OPTS.index(now), key=f"st_{s}")
+                if new != now:
+                    core.log_progress(email, s, new)
+                    st.rerun()
+        ui.section("Practice projects")
+        known = sum(levels.get(s) == "Known" for s in CAREERS[career]["skills"])
+        beginner = known < len(CAREERS[career]["skills"]) / 2
+        ui.card(f'<h4>Recommended for your level</h4><div class="sub">{ui.e(first if beginner else second)}</div>')
+        cta("Review progress", "Progress Tracker", primary=False)
 
 else:  # Progress Tracker
     ring = alt.Scale(domain=["Completed", "In Progress", "Not Started"], range=[GREEN, AMBER, SLATE])
