@@ -253,9 +253,14 @@ elif page == "My Skills":
                 from datetime import datetime, timezone
                 deadline = datetime.fromisoformat(current["deadline_at"])
                 remaining = max(0, int((deadline - datetime.now(timezone.utc)).total_seconds()))
-                st.subheader(f"{current['skill_name']} · {current.get('level', 'Beginner')} test")
-                st.metric("Countdown", f"{remaining // 60:02d}:{remaining % 60:02d}")
-                st.progress(max(0.0, min(1.0, 1 - remaining / assessment.LIMIT_SECONDS)))
+                with st.container(key="assessment_timer", border=True):
+                    timer_left, timer_right = st.columns([3, 1])
+                    with timer_left:
+                        st.markdown(f"**{current['skill_name']} · {current.get('level', 'Beginner')} assessment**")
+                        st.caption("Time remaining · 20-minute test")
+                    with timer_right:
+                        st.markdown(f"<div class='assessment-clock'>{remaining // 60:02d}:{remaining % 60:02d}</div>", unsafe_allow_html=True)
+                    st.progress(max(0.0, min(1.0, 1 - remaining / assessment.LIMIT_SECONDS)))
                 if remaining <= 0:
                     for i in range(len(current["questions"]["mcq"])):
                         value = ss.get(f"ass_{active_id}_m{i}")
@@ -265,17 +270,26 @@ elif page == "My Skills":
                         assessment.save_answer(active_id, email, f"t{i}", ss.get(f"ass_{active_id}_t{i}", ""))
                     assessment.submit(active_id, email, auto=True)
                     st.rerun()
-                st.markdown("#### Part A · Multiple-choice questions")
+                st.markdown("### Part A · Multiple-choice questions")
+                st.caption("Choose one answer for each question.")
                 for i, q in enumerate(current["questions"]["mcq"]):
                     previous = current["answers"].get(f"m{i}")
-                    st.radio(f"{i+1}. {q['q']}", list(range(len(q["options"]))),
-                             format_func=lambda n, opts=q["options"]: opts[n],
-                             index=previous if isinstance(previous, int) else None,
-                             key=f"ass_{active_id}_m{i}")
-                st.markdown("#### Part B · Written questions")
+                    with st.container(key=f"assessment_q_{active_id}_{i}", border=True):
+                        st.markdown(f"<div class='assessment-q-meta'>QUESTION {i+1:02d} <span>{q.get('topic','CORE CONCEPT').upper()}</span></div>", unsafe_allow_html=True)
+                        st.markdown(f"<div class='assessment-question'>{q['q']}</div>", unsafe_allow_html=True)
+                        st.radio("Select your answer", list(range(len(q["options"]))),
+                                 format_func=lambda n, opts=q["options"]: opts[n],
+                                 index=previous if isinstance(previous, int) else None,
+                                 key=f"ass_{active_id}_m{i}", label_visibility="collapsed")
+                st.markdown("### Part B · Written questions")
+                st.caption("Explain in your own words. Include a short example wherever possible.")
                 for i, q in enumerate(current["questions"]["theory"]):
-                    st.text_area(q["q"], value=current["answers"].get(f"t{i}", ""),
-                                 key=f"ass_{active_id}_t{i}", height=100)
+                    with st.container(key=f"assessment_written_{active_id}_{i}", border=True):
+                        st.markdown(f"<div class='assessment-q-meta'>WRITTEN RESPONSE {i+1:02d}</div>", unsafe_allow_html=True)
+                        st.markdown(f"<div class='assessment-question'>{q['q']}</div>", unsafe_allow_html=True)
+                        st.text_area("Your answer", value=current["answers"].get(f"t{i}", ""),
+                                     key=f"ass_{active_id}_t{i}", height=130,
+                                     placeholder="Write your explanation here...")
                 if st.button("Submit Test", type="primary", key=f"submit_{active_id}"):
                     submit_active_assessment(active_id, current)
                     st.rerun()
