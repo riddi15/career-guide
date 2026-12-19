@@ -219,6 +219,8 @@ def submit(assessment_id,email,auto=False):
         row=c.execute("SELECT * FROM skill_assessment WHERE assessment_id=? AND student_id=?",(assessment_id,sid)).fetchone()
         if not row: raise ValueError("Assessment not found.")
         if row["status"]=="Submitted": return dict(row)
+        expired = now >= datetime.fromisoformat(row["deadline_at"])
+        auto = bool(auto or expired)
         questions=json.loads(row["questions_json"]); answers=json.loads(row["answers_json"])
         mcq=questions["mcq"]; theory=questions["theory"]
         right=sum(1 for i,q in enumerate(mcq) if answers.get(f"m{i}")==q["correct"])
