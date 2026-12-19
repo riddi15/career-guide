@@ -138,8 +138,87 @@ def _sid(email):
         if not row: raise ValueError("Student session is invalid. Please log in again.")
         return row[0]
 
-def questions_for(skill):
+POST_LEARNING_BANK = {
+ "python": [
+  ("What is printed by: values = [2, 4, 6]; print([x//2 for x in values])?", ["[1, 2, 3]", "[2, 4, 6]", "[1.0, 2.0, 3.0]", "An error"], 0, "Comprehensions"),
+  ("Which statement safely opens a text file and closes it after the block?", ["open with a manual close only", "with open(...) as file", "read_text without a path", "try without a file handle"], 1, "File handling"),
+  ("What does dict.get('missing', 0) return when the key is absent?", ["KeyError", "None always", "0", "An empty dictionary"], 2, "Dictionaries"),
+  ("Which approach avoids changing a list while iterating over that same list?", ["Iterate over a copy or build a new list", "Remove every item in the loop", "Change the list index randomly", "Use a global variable"], 0, "List processing"),
+  ("What does a Python decorator commonly do?", ["Deletes a function", "Wraps or modifies callable behaviour", "Converts a list to a tuple", "Starts a database"], 1, "Functions"),
+  ("Which expression checks whether a dictionary contains a key?", ["value in dictionary.values()", "key in dictionary", "dictionary.has(key)", "dictionary == key"], 1, "Dictionaries"),
+  ("What is the purpose of a virtual environment?", ["To isolate project dependencies", "To speed up the CPU", "To replace Python syntax", "To host a website"], 0, "Environment"),
+  ("Which exception is raised when converting 'abc' with int('abc')?", ["TypeError", "IndexError", "ValueError", "NameError"], 2, "Exceptions"),
+  ("What does enumerate(items) provide in a loop?", ["Only the last item", "Index and item pairs", "Sorted values", "A dictionary copy"], 1, "Iteration"),
+  ("Which structure is best for repeated key-based lookup?", ["Tuple", "Dictionary", "String", "Range"], 1, "Data structures")
+ ],
+ "java": [
+  ("Which collection maintains insertion order and permits duplicates?", ["HashSet", "ArrayList", "TreeSet", "Map"], 1, "Collections"),
+  ("What happens when a subclass overrides an instance method?", ["Subclass implementation is selected at runtime", "Both methods are deleted", "The parent class cannot compile", "The method becomes static"], 0, "Polymorphism"),
+  ("Which keyword refers to the current object?", ["super", "this", "new", "extends"], 1, "Objects"),
+  ("Which block is typically used for cleanup whether an exception occurs or not?", ["catch", "throws", "finally", "assert"], 2, "Exceptions"),
+  ("What does a Java interface primarily define?", ["A contract of methods and constants", "A database table", "A package manager", "A constructor body"], 0, "Interfaces"),
+  ("Which access level allows access only within the declaring class?", ["public", "protected", "private", "default"], 2, "Encapsulation"),
+  ("What is the result of 7 / 2 when both operands are int?", ["3", "3.5", "4", "Compilation error"], 0, "Types"),
+  ("Which collection is designed for key-value pairs?", ["ArrayList", "HashMap", "HashSet", "LinkedList"], 1, "Collections"),
+  ("What does the static keyword indicate for a method?", ["It belongs to the class rather than an instance", "It can never be called", "It must return a String", "It is automatically private"], 0, "Class members"),
+  ("Why use generics such as List<String>?", ["To enforce compile-time type safety", "To make all values numeric", "To remove objects from memory", "To avoid importing classes"], 0, "Generics")
+ ],
+ "html": [
+  ("Which attribute associates a form control with a form by its id?", ["form", "for", "action", "method"], 0, "Forms"),
+  ("Which element groups a caption with a figure?", ["<summary>", "<figcaption>", "<caption>", "<legend>"], 1, "Semantic HTML"),
+  ("Which attribute opens a link in a new browsing context?", ["target", "rel", "src", "download"], 0, "Links"),
+  ("Which element is used to provide multiple source files for media?", ["<track>", "<source>", "<media>", "<option>"], 1, "Media"),
+  ("What does the required attribute do on a supported form field?", ["Makes it read-only", "Requires a value before submission", "Hides the field", "Encrypts the value"], 1, "Forms"),
+  ("Which element represents the main content unique to a document?", ["<main>", "<aside>", "<footer>", "<head>"], 0, "Document structure"),
+  ("Which attribute gives an input an accessible programmatic name when a visible label is not used?", ["aria-label", "placeholder only", "autofocus", "autocomplete"], 0, "Accessibility"),
+  ("Which element is appropriate for a self-contained composition such as a blog post?", ["<article>", "<span>", "<b>", "<br>"], 0, "Semantic HTML"),
+  ("What does the defer attribute do for a classic external script?", ["Runs it after document parsing", "Runs it before HTML parsing", "Blocks the browser forever", "Turns it into CSS"], 0, "Script loading"),
+  ("Which attribute specifies where a form submits its data?", ["action", "alt", "scope", "colspan"], 0, "Forms")
+ ],
+ "css": [
+  ("Which selector has the highest specificity among these?", ["div", ".card", "#main", "*"], 2, "Specificity"),
+  ("Which property controls the space between grid tracks?", ["gap", "padding", "outline", "overflow"], 0, "Grid"),
+  ("What does position: sticky generally do?", ["Keeps an element in normal flow until a scroll threshold", "Removes it from the document", "Always fixes it to the viewport", "Makes it invisible"], 0, "Positioning"),
+  ("Which unit is relative to the viewport width?", ["vw", "rem", "em", "pt"], 0, "Units"),
+  ("Which pseudo-class selects an element when the pointer is over it?", [":focus", ":active", ":hover", ":visited"], 2, "Pseudo-classes"),
+  ("Which property controls whether content is clipped or scrollable?", ["overflow", "display", "float", "font-weight"], 0, "Overflow"),
+  ("What does flex-shrink control?", ["How flex items shrink when space is insufficient", "The order of items", "The main axis direction", "Text line height"], 0, "Flexbox"),
+  ("Which rule defines named animation keyframes?", ["@media", "@font-face", "@keyframes", "@supports"], 2, "Animation"),
+  ("Which property sets the minimum width of an element?", ["min-width", "max-width", "width-limit", "flex-basis"], 0, "Sizing"),
+  ("What does object-fit: cover do to replaced content?", ["Fills the box while preserving aspect ratio and cropping if needed", "Stretches without preserving ratio", "Removes the image", "Repeats the image"], 0, "Images")
+ ]
+}
+
+POST_LEARNING_THEORY = {
+ "python": [
+  ("Write a short example of filtering a list with a condition and explain the result.", ["filter", "list", "condition"], ["comprehension", "true", "result"]),
+  ("Explain why a context manager is useful when working with files.", ["with", "file"], ["close", "resource", "exception"]),
+  ("Describe how you would validate input and handle an invalid numeric value.", ["valueerror", "try", "input"], ["validation", "except", "message"])
+ ],
+ "java": [
+  ("Explain how an interface can help two classes follow the same contract.", ["interface", "method"], ["implement", "contract", "class"]),
+  ("Describe the difference between an ArrayList and a HashSet for storing values.", ["arraylist", "hashset"], ["duplicate", "order", "unique"]),
+  ("Explain how you would handle an invalid number entered by a user.", ["exception", "try", "catch"], ["input", "number", "message"])
+ ],
+ "html": [
+  ("Describe how you would make a form usable with a keyboard and assistive technology.", ["label", "input"], ["keyboard", "accessible", "focus"]),
+  ("Explain when you would use main, article and section in a page.", ["main", "article", "section"], ["content", "independent", "group"]),
+  ("Describe two ways to improve loading behaviour for page resources.", ["defer", "image"], ["lazy", "script", "loading"])
+ ],
+ "css": [
+  ("Explain how CSS specificity decides which competing declaration wins.", ["specificity", "selector"], ["id", "class", "order"]),
+  ("Describe a responsive layout using Grid or Flexbox and a breakpoint.", ["grid", "flexbox"], ["media", "breakpoint", "layout"]),
+  ("Explain how overflow and min-width can affect a narrow mobile layout.", ["overflow", "min-width"], ["scroll", "content", "container"])
+ ]
+}
+
+def questions_for(skill, post_learning=False):
     key=skill.lower()
+    if post_learning and key in POST_LEARNING_BANK:
+        mcq=POST_LEARNING_BANK[key]
+        theory=POST_LEARNING_THEORY[key]
+        return {"mcq":[{"q":q,"options":o,"correct":a,"topic":t} for q,o,a,t in mcq],
+                "theory":[{"q":q,"must":m,"bonus":b} for q,m,b in theory]}
     if key in BANK: mcq=BANK[key]
     elif "javascript" in key or key=="js": mcq=[
       ("Which keyword declares a block-scoped variable?", ["var", "let", "define", "dim"], 1, "Variables"),
@@ -288,7 +367,13 @@ def start(email, skill, kind="Initial Verification", level="Beginner", force=Fal
             if row and c.execute("SELECT status FROM skill_assessment WHERE assessment_id=?",(row[0],)).fetchone()[0]=="In Progress":
                 return row[0]
         attempt_no = c.execute("SELECT COUNT(*) FROM skill_assessment WHERE student_id=? AND skill_name=?", (sid, skill)).fetchone()[0]
-        qs = _level_questions(skill, level, attempt_no)
+        if kind == "Post-Learning Assessment 2":
+            qs = questions_for(skill, post_learning=True)
+            # Keep the post-learning bank distinct from the initial verification bank.
+            if skill.lower() not in POST_LEARNING_BANK:
+                qs = _level_questions(skill, level, attempt_no + 7)
+        else:
+            qs = _level_questions(skill, level, attempt_no)
         cur=c.execute("""INSERT INTO skill_assessment
           (student_id,skill_name,assessment_type,questions_json,started_at,deadline_at,proficiency)
           VALUES(?,?,?,?,?,?,?)""",(sid,skill,kind,json.dumps(qs),now.isoformat(),(now+timedelta(seconds=LIMIT_SECONDS)).isoformat(),level))
@@ -354,7 +439,7 @@ def submit(assessment_id,email,auto=False):
         c.execute("""UPDATE skill_assessment SET status='Submitted',submitted_at=?,elapsed_seconds=?,
           mcq_score=?,theory_score=?,total_score=?,proficiency=?,verification_status=?,feedback_json=?
           WHERE assessment_id=? AND student_id=?""",(now.isoformat(),elapsed,mcq_score,theory_score,total,proficiency,verification,json.dumps(feedback),assessment_id,sid))
-        if row["assessment_type"] in ("Initial Verification", "Reassessment"):
+        if row["assessment_type"] in ("Initial Verification", "Reassessment", "Post-Learning Assessment 2"):
             skill_level = "Known" if total >= 80 else "Partial"
             if verification == "Not Verified":
                 c.execute("DELETE FROM student_skill WHERE student_id=? AND skill_id=(SELECT skill_id FROM skill WHERE standard_name=?)",
