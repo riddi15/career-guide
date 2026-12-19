@@ -4,6 +4,7 @@ import streamlit as st
 import core
 import assessment
 import ui
+import learning
 from data import CAREERS, SKILLS
 
 SYSTEM_NAME = "AI-Based Personalized Career Recommendation and Dynamic Skill Gap Analysis System"
@@ -361,45 +362,55 @@ elif page == "Skill Gap Analysis":
 elif page == "Learning Roadmap":
     if learning_gate:
         st.warning(f"Your {focus_skill} assessment score was {learning_gate['total_score']}%. You have not demonstrated the required foundation yet, so advanced skills are temporarily locked.")
-        st.subheader(f"Step 1 · Strengthen {focus_skill}")
-        st.write(f"Recommended study time: **{plan[0]['hours']} hours** at your current pace. Focus on the fundamentals, practise small exercises, and build one mini-project.")
-        st.markdown("**Learning resources**")
-        for kind, url in sorted(core.resources(focus_skill).items(), key=lambda x: x[0] != learn):
-            st.markdown(f"- [{kind}]({url})")
-        with st.expander("What to practise before reassessment"):
-            st.write(f"1. Review the core concepts of {focus_skill}.")
-            st.write("2. Solve at least 5 small practical exercises.")
-            st.write("3. Build a small project without copying a complete solution.")
-            st.write("4. Explain your approach and debug at least one issue yourself.")
-        st.button(f"Retake {focus_skill} assessment", type="primary",
-                  on_click=start_single_assessment, args=(focus_skill, "Reassessment"))
-        st.caption("Pass threshold: 60%. After passing, your full career roadmap and dependent skills will unlock.")
+        roadmap_steps = plan
     else:
-        prog = core.roadmap_progress(career, levels, hours)
-        ui.card(f'<h4>{ui.e(career)}</h4><div class="sub" style="margin-bottom:.9rem">'
-            f'{done_n} of {len(need_all)} skills complete · about {prog["hours_remaining"]:.0f} learning hours left '
-            f'({prog["hours_done"]} done) · about {weeks} weeks at {hours} hours per week · '
-            f'roadmap version {core.save_version(email, career, plan)}</div>' + ui.segbar(counts))
-        first, second = CAREERS[career]["projects"]
-        if not plan:
-            ui.empty("Roadmap complete", "You have every skill this career requires.", "check")
-        for n, step in enumerate(plan):
-            s = step["skill"]
-            with st.expander(f"Weeks {step['start']}-{step['end']}: {s} ({step['hours']:.0f} h)"):
-                st.markdown(ui.chip("In Progress" if levels.get(s) == "Partial" else "Not Started"), unsafe_allow_html=True)
-                st.write(step["why"])
-                st.markdown(" | ".join(f"[{k}]({v})" for k, v in sorted(core.resources(s).items(), key=lambda x: x[0] != learn)))
-                st.write(f"Practice project: use {s} in '{first if n < len(plan) / 2 else second}'.")
-                now = "In Progress" if levels.get(s) == "Partial" else "Not Started"
-                new = st.selectbox("Status", OPTS, index=OPTS.index(now), key=f"st_{s}")
-                if new != now:
-                    core.log_progress(email, s, new)
-                    st.rerun()
-        ui.section("Practice projects")
-        known = sum(levels.get(s) == "Known" for s in CAREERS[career]["skills"])
-        beginner = known < len(CAREERS[career]["skills"]) / 2
-        ui.card(f'<h4>Recommended for your level</h4><div class="sub">{ui.e(first if beginner else second)}</div>')
-        cta("Review progress", "Progress Tracker", primary=False)
+        roadmap_steps = plan
+    prog = core.roadmap_progress(career, levels, hours) if not learning_gate else {"hours_remaining": plan[0]["hours"], "hours_done": 0}
+    ui.card(f'<h4>{ui.e(career)}</h4><div class="sub" style="margin-bottom:.9rem">'
+        f'{done_n} of {len(need_all)} skills verified · about {prog["hours_remaining"]:.0f} learning hours left · '
+        f'roadmap version {core.save_version(email, career, roadmap_steps)}</div>' + ui.segbar(counts))
+    first, second = CAREERS[career]["projects"]
+    if not roadmap_steps:
+        ui.empty("Roadmap complete", "You have every skill this career requires.", "check")
+    for n, step in enumerate(roadmap_steps):
+        s = step["skill"]
+        with st.expander(f"Weeks {step['start']}-{step['end']}: {s} ({step['hours']:.0f} h)", expanded=(n == 0)):
+            st.write(step["why"])
+            video = learning.video_for(s)
+            if video:
+                video_id, video_title, channel = video
+                saved = core.video_progress(email, s, video_id)
+                st.markdown(f"**Recommended video · {video_title}**")
+                st.caption(f"Source: {channel} · Watch at least 90% to mark this video complete.")
+                event = learning.player(video_id, saved["watched_seconds"], key=f"yt_{email}_{s}_{video_id}")
+                if isinstance(event, dict) and event.get("video_id") == video_id:
+                    core.save_video_progress(email, s, video_id, event.get("watched_seconds", 0),
+                                             event.get("duration_seconds", 0), event.get("completed", False))
+                    saved = core.video_progress(email, s, video_id)
+                st.progress(min(1.0, saved["watched_seconds"] / max(1, saved["duration_seconds"])))
+                st.caption(("Video completed" if saved["completed"] else
+                            f'Watched {saved["watched_seconds"]//60} min of {max(1,saved["duration_seconds"])//60} min · not yet complete'))
+            else:
+                st.info("A curated embedded video is not available for this skill yet. Use the topic-specific YouTube search below.")
+                st.link_button("Find free YouTube tutorials", learning.search_url(s))
+            course = learning.course_for(s)
+            if course:
+                st.markdown(f"**Free structured course:** [{course[0]}]({course[1]})")
+            else:
+                st.markdown(f"**Free course search:** [Explore {s} courses](https://www.coursera.org/search?query={s.replace(' ', '%20')})")
+            st.markdown("**Additional resources**")
+            for kind, url in sorted(core.resources(s).items(), key=lambda x: x[0] != learn):
+                if kind not in ("Video", "Course"):
+                    st.markdown(f"- [{kind}]({url})")
+            st.write(f"**Practical task:** use {s} in '{first if n < len(roadmap_steps) / 2 else second}'.")
+            st.caption("Video completion tracks learning engagement only. Skill proficiency is counted as complete only after assessment verification.")
+            with st.expander("How to verify this skill"):
+                st.write("Complete the practical task, then take the skill assessment in My Skills. Passing the assessment is what verifies proficiency.")
+    ui.section("Practice projects")
+    known = sum(levels.get(s) == "Known" for s in CAREERS[career]["skills"])
+    beginner = known < len(CAREERS[career]["skills"]) / 2
+    ui.card(f'<h4>Recommended for your level</h4><div class="sub">{ui.e(first if beginner else second)}</div>')
+    cta("Review progress", "Progress Tracker", primary=False)
 
 else:  # Progress Tracker
     ring = alt.Scale(domain=["Completed", "In Progress", "Not Started"], range=[GREEN, AMBER, SLATE])
@@ -424,5 +435,17 @@ else:  # Progress Tracker
                 if new != "Completed":  # progress can be moved back; the roadmap is recalculated
                     core.log_progress(email, s, new)
                     st.rerun()
-    st.caption("Update in-progress and pending skills from the Learning Roadmap.")
+    st.divider()
+    ui.section("Learning activity · video progress")
+    st.caption("Video watch progress is tracked separately from verified skill proficiency. Watching a video alone does not mark a skill as mastered.")
+    for step in plan:
+        s = step["skill"]
+        video = learning.video_for(s)
+        if video:
+            vid, title, channel = video
+            vp = core.video_progress(email, s, vid)
+            status_text = "Completed" if vp["completed"] else "In progress" if vp["watched_seconds"] else "Not started"
+            st.write(f"**{s}** · {title} — {status_text}")
+            st.progress(min(1.0, vp["watched_seconds"] / max(1, vp["duration_seconds"])))
+    st.caption("Skill completion above continues to depend on assessment verification, not self-reported status or video views.")
     cta("Open learning roadmap", "Learning Roadmap", primary=False)
