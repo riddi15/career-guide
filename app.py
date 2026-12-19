@@ -21,7 +21,6 @@ PAGES = {
     "Dashboard": "Your career overview: target, progress and what to do next.",
     "My Profile": "Personal and academic details that shape your recommendations and study plan.",
     "My Skills": "Add skills and verify your knowledge through an assessment.",
-    "Skill Assessment": "Complete timed MCQs and written questions to verify each skill.",
     "Career Recommendations": "Careers ranked by how well they fit your interests, skills and background.",
     "Skill Gap Analysis": "Skills your target career requires compared with the skills you have.",
     "Learning Roadmap": "A personalised, ordered study plan with resources and practice projects.",
@@ -37,25 +36,19 @@ def go_to(page):
 def cta(label, page, primary=True):
     st.button(label, on_click=go_to, args=(page,), key=f"cta_{page}_{label}", type="primary" if primary else "secondary")
 
-def start_skill_assessments(skill_text):
-    parsed = core.analyze_skills(skill_text)
-    found = list(dict.fromkeys(d["skill"] for d in parsed["direct"]))
-    if not found:
-        ss.skill_assessment_notice = "Please enter a recognised skill from the skill catalogue."
-        return
-    queue = []
-    for skill in found:
-        aid = assessment.start(email, skill, "Initial Verification", force=True)
-        queue.append({"skill": skill, "id": aid})
-    ss.assessment_queue = queue
-    ss.nav = "Skill Assessment"
+def begin_assessment(skill, level, kind):
+    aid = assessment.start(email, skill, kind, level=level, force=True)
+    ss.active_assessment_id = aid
 
-
-def start_single_assessment(skill, assessment_type):
-    aid = assessment.start(email, skill, assessment_type, force=True)
-    ss.assessment_queue = [{"skill": skill, "id": aid}]
-    ss.nav = "Skill Assessment"
-
+def submit_active_assessment(aid, attempt):
+    for i in range(len(attempt["questions"]["mcq"])):
+        value = ss.get(f"ass_{aid}_m{i}")
+        if value is not None:
+            assessment.save_answer(aid, email, f"m{i}", value)
+    for i in range(len(attempt["questions"]["theory"])):
+        assessment.save_answer(aid, email, f"t{i}", ss.get(f"ass_{aid}_t{i}", ""))
+    assessment.submit(aid, email)
+    ss.active_assessment_id = None
 
 # ---------------------------------------------------------------- sign in
 if "email" not in ss:
@@ -180,100 +173,94 @@ elif page == "My Profile":
             st.success("Profile saved.")
 
 elif page == "My Skills":
-    st.markdown("Add a skill to your profile only after completing its assessment. Each assessment includes 10 MCQs and 3 written questions, with a 20-minute server-enforced time limit.")
+    st.markdown("Add skills, choose your current level, and verify your knowledge through a timed assessment.")
     with st.container(border=True):
-        skill_text = st.text_area("Skills you want to verify", placeholder="For example: Python, HTML, CSS")
-        st.button("Start skill assessment", type="primary", on_click=start_skill_assessments, args=(skill_text,))
-        if ss.get("skill_assessment_notice"):
-            st.warning(ss.pop("skill_assessment_notice"))
-        parsed_preview = core.analyze_skills(skill_text) if skill_text.strip() else {"unknown": []}
-        if parsed_preview["unknown"]:
-            st.caption("Not recognised: " + ", ".join(parsed_preview["unknown"]))
-    ui.section(f"Your skills ({len(levels)})")
-    if not levels:
-        ui.empty("No verified skills yet", "Complete an assessment to add your first verified skill.", "layers")
-    for skill, level_value in sorted(levels.items()):
+        skill_text = st.text_input("Add a skill", placeholder="For example: Python, HTML, CSS", key="new_skill_name")
+        parsed = core.analyze_skills(skill_text) if skill_text.strip() else {"direct": [], "unknown": []}
+        recognised = list(dict.fromkeys(x["skill"] for x in parsed["direct"]))
+        if recognised:
+            st.caption("Recognised skill: " + ", ".join(recognised))
+        if parsed["unknown"]:
+            st.caption("Not recognised: " + ", ".join(parsed["unknown"]))
+
+    ui.section("My Skills")
+    all_skill_names = sorted(set(levels) | {x["skill_name"] for x in recent_assessments} | set(recognised))
+    if not all_skill_names:
+        ui.empty("No skills added yet", "Enter a skill above to make its assessment available.", "layers")
+    for skill in all_skill_names:
+        history = assessment.history(email, skill)
+        latest = history[0] if history else None
         status = assessment.skill_status(email, skill)
-        verified = status.get("verification_status") in ("Verified", "Highly Proficient")
-        label = "Highly Proficient" if status.get("verification_status") == "Highly Proficient" else "Verified" if verified else "Assessment required"
-        c1, c2, c3 = st.columns([3, 2, 2])
-        c1.markdown(f'<div class="title" style="padding-top:.45rem">{ui.e(skill)}</div>', unsafe_allow_html=True)
-        c2.markdown(f'<div style="padding-top:.4rem">{ui.chip(label)}</div>', unsafe_allow_html=True)
-        c3.button("Retake assessment", key=f"retake_{skill}", on_click=start_single_assessment,
-                  args=(skill, "Reassessment"))
-        if not verified and status.get("verification_status") != "Assessment Pending":
-            st.caption(f"{skill}: latest score {status.get('assessment_score', 0)}% · {status.get('proficiency_level', 'Pending')}")
-
-elif page == "Skill Assessment":
-    queue = ss.get("assessment_queue", [])
-    active = queue[0] if queue else None
-    if active is None:
-        pending = [x for x in assessment.history(email) if x["status"] == "In Progress"]
-        if pending:
-            active = {"skill": pending[0]["skill_name"], "id": pending[0]["assessment_id"]}
-    if active is None:
-        ui.empty("No assessment in progress", "Go to My Skills, enter a skill, and start its assessment.", "check")
-        cta("Go to My Skills", "My Skills")
-    else:
-        attempt = assessment.get(active["id"], email)
-        if not attempt:
-            st.error("Assessment could not be loaded. Please start it again from My Skills.")
-        else:
-            st.subheader(f"{attempt['skill_name']} · {attempt['assessment_type']}")
-            if attempt["status"] == "Submitted":
-                st.success(f"Assessment submitted · {attempt['total_score']}% · {attempt['verification_status']}")
-                st.write(f"Proficiency level: **{attempt['proficiency']}**")
-                feedback = attempt.get("feedback", {})
-                st.write(f"MCQs correct: {feedback.get('mcq_correct', 0)} / {feedback.get('mcq_total', 10)}")
-                st.info(feedback.get("note", ""))
-                for item in feedback.get("theory", []):
-                    with st.expander(f"Written answer feedback · {item['score']}%"):
-                        st.write(item["question"])
-                        st.write(item["feedback"])
-                st.caption("Assessment history is saved to your account. Theory scoring is automated feedback, not a human evaluation.")
-                if queue:
-                    ss.assessment_queue = queue[1:]
-                    if ss.assessment_queue:
-                        st.info("You have another skill assessment waiting in your queue.")
-                        if st.button("Continue to next assessment", type="primary"):
-                            st.rerun()
-                cta("Back to My Skills", "My Skills")
+        with st.container(border=True):
+            c1, c2 = st.columns([3, 2])
+            c1.markdown(f"**{skill}**")
+            c1.caption("Current level: " + str(status.get("proficiency_level") or "Not assessed"))
+            if latest and latest["status"] == "Submitted":
+                c2.metric("Latest score", f"{latest['total_score']:.1f}%")
+                st.write(f"Result: **{latest.get('verification_status') or 'Not verified'}** · Level: **{latest.get('proficiency') or '—'}**")
+            elif latest and latest["status"] == "In Progress":
+                c2.info("Assessment in progress")
             else:
-                from datetime import datetime, timezone
-                deadline = datetime.fromisoformat(attempt["deadline_at"])
-                remaining = max(0, int((deadline - datetime.now(timezone.utc)).total_seconds()))
-                st.caption(f"Time remaining: {remaining // 60:02d}:{remaining % 60:02d} · 70% MCQ + 30% written answers")
-                st.progress(min(1.0, max(0.0, 1 - remaining / assessment.LIMIT_SECONDS)))
-                if remaining <= 0:
-                    result = assessment.submit(active["id"], email, auto=True)
-                    st.warning("Time is up. Your assessment has been auto-submitted.")
+                c2.caption("Test available")
+            if latest and latest["status"] == "In Progress":
+                if st.button("Resume Assessment", key=f"resume_{skill}"):
+                    ss.active_assessment_id = latest["assessment_id"]
                     st.rerun()
-                else:
-                    st.markdown("#### Part A · Multiple-choice questions")
-                    for i, question in enumerate(attempt["questions"]["mcq"]):
-                        previous = attempt["answers"].get(f"m{i}")
-                        selected = st.radio(
-                            f"{i + 1}. {question['q']}",
-                            options=list(range(len(question["options"]))),
-                            format_func=lambda n, opts=question["options"]: opts[n],
-                            index=previous if isinstance(previous, int) else None,
-                            key=f"ass_{active['id']}_m{i}",
-                        )
-                    st.markdown("#### Part B · Written / theoretical questions")
-                    for i, question in enumerate(attempt["questions"]["theory"]):
-                        st.text_area(question["q"], value=attempt["answers"].get(f"t{i}", ""),
-                                     key=f"ass_{active['id']}_t{i}", height=110)
-                    if st.button("Submit assessment", type="primary"):
-                        for i in range(len(attempt["questions"]["mcq"])):
-                            value = ss.get(f"ass_{active['id']}_m{i}")
-                            if value is not None:
-                                assessment.save_answer(active["id"], email, f"m{i}", value)
-                        for i in range(len(attempt["questions"]["theory"])):
-                            value = ss.get(f"ass_{active['id']}_t{i}", "")
-                            assessment.save_answer(active["id"], email, f"t{i}", value)
-                        assessment.submit(active["id"], email)
-                        st.rerun()
+            else:
+                level = st.selectbox("What is your current level?", ["Beginner", "Basic", "Intermediate", "Advanced"], key=f"level_{skill}")
+                kind = "Reassessment" if history else "Initial Verification"
+                button_label = "Take Retest" if history else "Take Assessment"
+                if st.button(button_label, key=f"take_{skill}", type="primary"):
+                    begin_assessment(skill, level, kind)
+                    st.rerun()
 
+    st.divider()
+    ui.section("Test available")
+    st.caption("Select a skill and click Take Assessment. The 20-minute countdown starts only then. Each test has 10 MCQs and 3 written questions.")
+    active_id = ss.get("active_assessment_id")
+    if active_id:
+        attempt = assessment.get(active_id, email)
+        if not attempt:
+            st.error("Assessment could not be loaded.")
+            ss.active_assessment_id = None
+        elif attempt["status"] == "Submitted":
+            st.success("Test submitted. This attempt is locked.")
+            st.metric("Score", f"{attempt['total_score']:.1f}%")
+            st.write(f"Current level: **{attempt['proficiency']}**")
+            st.write(f"Verification: **{attempt['verification_status']}**")
+            ss.active_assessment_id = None
+        else:
+            @st.fragment(run_every="1s")
+            def render_timed_test():
+                current = assessment.get(active_id, email)
+                if not current or current["status"] != "In Progress":
+                    st.info("This assessment is already submitted.")
+                    return
+                from datetime import datetime, timezone
+                deadline = datetime.fromisoformat(current["deadline_at"])
+                remaining = max(0, int((deadline - datetime.now(timezone.utc)).total_seconds()))
+                st.subheader(f"{current['skill_name']} · {current.get('level', 'Beginner')} test")
+                st.metric("Countdown", f"{remaining // 60:02d}:{remaining % 60:02d}")
+                st.progress(max(0.0, min(1.0, 1 - remaining / assessment.LIMIT_SECONDS)))
+                if remaining <= 0:
+                    assessment.submit(active_id, email, auto=True)
+                    ss.active_assessment_id = None
+                    st.rerun()
+                st.markdown("#### Part A · Multiple-choice questions")
+                for i, q in enumerate(current["questions"]["mcq"]):
+                    previous = current["answers"].get(f"m{i}")
+                    st.radio(f"{i+1}. {q['q']}", list(range(len(q["options"]))),
+                             format_func=lambda n, opts=q["options"]: opts[n],
+                             index=previous if isinstance(previous, int) else None,
+                             key=f"ass_{active_id}_m{i}")
+                st.markdown("#### Part B · Written questions")
+                for i, q in enumerate(current["questions"]["theory"]):
+                    st.text_area(q["q"], value=current["answers"].get(f"t{i}", ""),
+                                 key=f"ass_{active_id}_t{i}", height=100)
+                if st.button("Submit Test", type="primary", key=f"submit_{active_id}"):
+                    submit_active_assessment(active_id, current)
+                    st.rerun()
+            render_timed_test()
 elif page == "Career Recommendations":
     if interests or levels or wish:
         for d in core.recommend_detailed(interests, levels, hours, background=f"{branch} year {year}", preference=wish):
