@@ -48,7 +48,6 @@ def submit_active_assessment(aid, attempt):
     for i in range(len(attempt["questions"]["theory"])):
         assessment.save_answer(aid, email, f"t{i}", ss.get(f"ass_{aid}_t{i}", ""))
     assessment.submit(aid, email)
-    ss.active_assessment_id = None
 
 # ---------------------------------------------------------------- sign in
 if "email" not in ss:
@@ -243,8 +242,13 @@ elif page == "My Skills":
                 st.metric("Countdown", f"{remaining // 60:02d}:{remaining % 60:02d}")
                 st.progress(max(0.0, min(1.0, 1 - remaining / assessment.LIMIT_SECONDS)))
                 if remaining <= 0:
+                    for i in range(len(current["questions"]["mcq"])):
+                        value = ss.get(f"ass_{active_id}_m{i}")
+                        if value is not None:
+                            assessment.save_answer(active_id, email, f"m{i}", value)
+                    for i in range(len(current["questions"]["theory"])):
+                        assessment.save_answer(active_id, email, f"t{i}", ss.get(f"ass_{active_id}_t{i}", ""))
                     assessment.submit(active_id, email, auto=True)
-                    ss.active_assessment_id = None
                     st.rerun()
                 st.markdown("#### Part A · Multiple-choice questions")
                 for i, q in enumerate(current["questions"]["mcq"]):
