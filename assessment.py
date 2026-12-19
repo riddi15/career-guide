@@ -162,7 +162,31 @@ def questions_for(skill):
     return {"mcq":[{"q":q,"options":o,"correct":a,"topic":t} for q,o,a,t in mcq],
             "theory":[{"q":q,"must":m,"bonus":b} for q,m,b in theory]}
 
-def start(email, skill, kind="Initial Verification", force=False):
+def _level_questions(skill, level, attempt_no):
+    """Create attempt-specific question variants with level-calibrated wording and order."""
+    base = questions_for(skill)
+    level = level if level in ("Beginner", "Basic", "Intermediate", "Advanced") else "Beginner"
+    prefixes = {
+        "Beginner": ["Beginner fundamentals: ", "Starter knowledge check: ", "Basic concept: "],
+        "Basic": ["Core knowledge: ", "Basic application: ", "Concept check: "],
+        "Intermediate": ["Applied scenario: ", "Intermediate reasoning: ", "Practical challenge: "],
+        "Advanced": ["Advanced scenario: ", "Design challenge: ", "Expert reasoning: "],
+    }[level]
+    mcq = []
+    for i, q in enumerate(base["mcq"]):
+        item = dict(q)
+        item["q"] = prefixes[(attempt_no + i) % len(prefixes)] + q["q"]
+        mcq.append(item)
+    shift = (attempt_no * 3) % max(1, len(mcq))
+    mcq = mcq[shift:] + mcq[:shift]
+    theory = []
+    for i, q in enumerate(base["theory"]):
+        item = dict(q)
+        item["q"] = prefixes[(attempt_no + i) % len(prefixes)] + q["q"]
+        theory.append(item)
+    return {"mcq": mcq, "theory": theory}
+
+def start(email, skill, kind="Initial Verification", level="Beginner", force=False):
     sid=_sid(email); now=datetime.now(timezone.utc)
     with _db() as c:
         if not force:
@@ -172,10 +196,11 @@ def start(email, skill, kind="Initial Verification", force=False):
                 (sid,skill,kind)).fetchone()
             if row and c.execute("SELECT status FROM skill_assessment WHERE assessment_id=?",(row[0],)).fetchone()[0]=="In Progress":
                 return row[0]
-        qs=questions_for(skill)
+        attempt_no = c.execute("SELECT COUNT(*) FROM skill_assessment WHERE student_id=? AND skill_name=?", (sid, skill)).fetchone()[0]
+        qs = _level_questions(skill, level, attempt_no)
         cur=c.execute("""INSERT INTO skill_assessment
-          (student_id,skill_name,assessment_type,questions_json,started_at,deadline_at)
-          VALUES(?,?,?,?,?,?)""",(sid,skill,kind,json.dumps(qs),now.isoformat(),(now+timedelta(seconds=LIMIT_SECONDS)).isoformat()))
+          (student_id,skill_name,assessment_type,questions_json,started_at,deadline_at,proficiency)
+          VALUES(?,?,?,?,?,?,?)""",(sid,skill,kind,json.dumps(qs),now.isoformat(),(now+timedelta(seconds=LIMIT_SECONDS)).isoformat(),level))
         return cur.lastrowid
 
 def get(assessment_id, email):
@@ -183,7 +208,7 @@ def get(assessment_id, email):
     with _db() as c:
         row=c.execute("SELECT * FROM skill_assessment WHERE assessment_id=? AND student_id=?",(assessment_id,sid)).fetchone()
         if not row: return None
-        d=dict(row); d["questions"]=json.loads(d.pop("questions_json")); d["answers"]=json.loads(d.pop("answers_json"))
+        d=dict(row); d["level"] = d.get("proficiency"); d["questions"]=json.loads(d.pop("questions_json")); d["answers"]=json.loads(d.pop("answers_json"))
         d["feedback"]=json.loads(d["feedback_json"]) if d.get("feedback_json") else {}
         return d
 
